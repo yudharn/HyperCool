@@ -33,7 +33,8 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 
 **Heat and charging**
 - Heat guard: lower big-core limit and refresh rate while the battery is hot; can also hold the busiest background apps, stop app optimizing on the charger and turn on Battery Saver with the screen off
-- Bypass Charging when hot, at a level or while gaming (Qualcomm and MediaTek), cooler charging with a current limit
+- Bypass Charging when hot, at a level or while gaming (Qualcomm and MediaTek), with more charging switches including Google Pixel and wireless charging
+- Cooler charging with a current limit, also on older Snapdragon thermal levels and phones without charger levels
 - Battery temperature warning that names the busiest app
 - Game battery mode: Android Game Mode with your own FPS cap and render resolution
 
@@ -53,11 +54,14 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 **Apps**
 - Keep important apps alive, restrict other user apps
 - Block apps in the background (exact alarms too, if you want), disable apps, hibernate never-used apps
+- No mobile data in the background for chosen apps (Android's own Background data switch; open apps and Wi-Fi are not affected)
 
 **Standby drain**
 - Cached app freezer, aggressive Doze, fewer alarms in Doze, GMS Doze, App Standby, Android's drain monitor, clean the not-optimized list
 - Wi-Fi / Bluetooth scanning off, Fast Pair off, slower screen-off Bluetooth scans, limited background location
+- Stop app preloading on Xiaomi HyperOS / MIUI (prestart, preload, precache, smart cache, dex and startup-class preload)
 - Less stats, logging and telemetry; analytics, ad packages and Joyose off
+- More IMS, radio, Bluetooth snoop, logkit and display driver log switches off with the debug props
 
 **Battery Saver and screen**
 - Stronger Battery Saver with auto level, night Battery Saver, staged low-battery mode, screen dimming
