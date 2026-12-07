@@ -68,17 +68,6 @@ hc_migrate_config() {
   # a switch that still holds the old default (off) moves to on
   _hc_mv bg_cpuset 0 1
   _hc_mv x_sched 0 1
-  # v2.5.7: Disable kernel touch boost is now Lighter kernel touch boost and defaults to Light
-  # (recommended); a config that had the old switch on moves to Light
-  _iob=$(sed -n 's/^input_boost_off=//p' "$_f" | tail -n 1 | tr -d '\r')
-  if [ "$_iob" = 1 ]; then
-    if grep -q '^input_boost_mode=' "$_f"; then
-      sed -i 's/^input_boost_mode=.*/input_boost_mode=1/' "$_f"
-    else
-      [ -s "$_f" ] && [ -n "$(tail -c1 "$_f")" ] && echo >> "$_f"
-      echo 'input_boost_mode=1' >> "$_f"
-    fi
-  fi
   # never append to a last line without a newline: cfg_ver would join that value
   [ -s "$_f" ] && [ -n "$(tail -c1 "$_f")" ] && echo >> "$_f"
   if grep -q '^cfg_ver=' "$_f"; then

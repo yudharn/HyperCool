@@ -114,6 +114,19 @@ else
   st x_props off
 fi
 
+# ---------- Stop app preloading: Xiaomi HyperOS / MIUI props (runtime only, read by system_server) ----------
+if on x_preload; then
+  if hc_preload_rom; then
+    _c=$(hc_props "$HC_PRELOAD_PROPS")
+    if [ "${_c:-0}" -gt 0 ]; then st x_preload applied "$_c preload props turned off for this boot"
+    else st x_preload failed "no prop accepted (resetprop missing or refused)"; fi
+  else
+    st x_preload skipped "needs Xiaomi HyperOS or MIUI (miui-services.jar and miui-framework.jar not found)"
+  fi
+else
+  st x_preload off
+fi
+
 # ---------- Adaptive refresh rate: SurfaceFlinger touch / idle timers (read when it starts) ----------
 if on rr_adapt; then
   _rp=0

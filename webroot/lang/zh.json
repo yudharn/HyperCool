@@ -1071,7 +1071,22 @@
   "Clean release on Xiaomi": "小米上干净释放",
   "The Xiaomi navigation mode is let go in two steps, so charging comes back after a pause, a Revert or an uninstall.": "小米导航模式分两步释放，因此暂停、还原或卸载后充电都能恢复。",
   "Flexible jobs reset": "重置弹性任务",
-  "Revert, turning the module off and uninstalling also reset the flexible jobs setting.": "还原、关闭模块和卸载也会重置弹性任务设置。"
+  "Revert, turning the module off and uninstalling also reset the flexible jobs setting.": "还原、关闭模块和卸载也会重置弹性任务设置。",
+  "Stop app preloading": "停止应用预加载",
+  "Xiaomi HyperOS and MIUI only: the ROM stops starting and preparing apps in the background before you open them.": "仅限小米 HyperOS 和 MIUI：系统不再在你打开应用之前于后台启动和准备应用。",
+  "Turns off the Xiaomi preload switches: app prestart, preload, precache, smart cache, dex file preload, startup class preload and the process restart of Smart Power Control. This means less background CPU and RAM work, but apps you open rarely start a bit slower. It does nothing on other ROMs and shows Skipped there. It is set for this boot only: turn it off and restart to get the ROM values back.": "关闭小米的预加载开关：应用预启动、preload、precache、智能缓存、dex 文件预加载、启动类预加载，以及 Smart Power Control 的进程重启。这样后台的 CPU 和内存工作更少，但不常打开的应用启动会稍慢。在其他 ROM 上不起作用，会显示已跳过。仅对本次开机有效：关闭后重启即可恢复 ROM 的值。",
+  "New in Standby drain, off by default: on Xiaomi HyperOS and MIUI the ROM stops preparing apps in the background before you open them. Other ROMs show Skipped.": "待机耗电中的新功能，默认关闭：在小米 HyperOS 和 MIUI 上，系统不再在你打开应用之前于后台准备应用。其他 ROM 会显示已跳过。",
+  "More logging switches off": "更多日志开关已关闭",
+  "Disable debug and trace props and Extra logging props off also clear more IMS, radio, Bluetooth snoop, logkit and display driver log switches.": "关闭调试和跟踪属性与关闭额外的日志属性现在还会清除更多 IMS、无线电、蓝牙 snoop、logkit 和显示驱动的日志开关。",
+  "No mobile data in background": "后台禁用移动数据",
+  "Chosen apps cannot use mobile data while they are in the background.": "选中的应用在后台时无法使用移动数据。",
+  "This is Android’s own Background data switch, set for every app you pick. An app you open uses data as usual, and Wi-Fi is not affected (except metered Wi-Fi such as a hotspot). Protected apps are skipped. Off or Revert gives every app its background data back.": "这就是 Android 自带的“后台数据”开关，会为你选中的每个应用设置。打开的应用照常使用数据，Wi-Fi 不受影响（热点等按流量计费的 Wi-Fi 除外）。受保护的应用会被跳过。关闭此功能或还原后，所有应用都会恢复后台数据。",
+  "Pick a level or type a mA value. Run Calibrate once, because every phone is different. Older Snapdragon phones use their own thermal levels; phones without charger levels get the mA value as their charging current limit.": "选择一个档位或输入 mA 值。每台手机都不一样，请先运行一次校准。较旧的骁龙手机使用自己的温控档位；没有充电档位的手机会把 mA 值直接用作充电电流上限。",
+  "New in Protected apps, off by default. Apps you pick cannot use mobile data while they are in the background. An app you open uses data as usual, and Wi-Fi is not affected.": "受保护的应用中的新功能，默认关闭。你选中的应用在后台时无法使用移动数据。打开的应用照常使用数据，Wi-Fi 不受影响。",
+  "Cooler charging on more phones": "低温充电支持更多手机",
+  "Older Snapdragon phones now use their own thermal levels. Phones without charger levels get the mA value as their charging current limit, which comes back to stock on Revert.": "较旧的骁龙手机现在使用自己的温控档位。没有充电档位的手机会把 mA 值用作充电电流上限，还原后恢复原厂值。",
+  "More bypass switches": "更多旁路开关",
+  "Bypass Charging also tries the charging switches of Google Pixel, wireless charging and more kernels, and the thermal levels of older Snapdragon phones as a current limit.": "旁路充电还会尝试 Google Pixel、无线充电及更多内核的充电开关，并把较旧骁龙手机的温控档位用作电流限制。"
  },
  "patterns": {
   "{0} ({1}–{2}, 0 = keep stock, default {3})": "{0}（{1}–{2}，0 = 保持原厂，默认 {3}）",

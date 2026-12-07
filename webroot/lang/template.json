@@ -1134,7 +1134,22 @@
   "Clean release on Xiaomi": "",
   "The Xiaomi navigation mode is let go in two steps, so charging comes back after a pause, a Revert or an uninstall.": "",
   "Flexible jobs reset": "",
-  "Revert, turning the module off and uninstalling also reset the flexible jobs setting.": ""
+  "Revert, turning the module off and uninstalling also reset the flexible jobs setting.": "",
+  "Stop app preloading": "",
+  "Xiaomi HyperOS and MIUI only: the ROM stops starting and preparing apps in the background before you open them.": "",
+  "Turns off the Xiaomi preload switches: app prestart, preload, precache, smart cache, dex file preload, startup class preload and the process restart of Smart Power Control. This means less background CPU and RAM work, but apps you open rarely start a bit slower. It does nothing on other ROMs and shows Skipped there. It is set for this boot only: turn it off and restart to get the ROM values back.": "",
+  "New in Standby drain, off by default: on Xiaomi HyperOS and MIUI the ROM stops preparing apps in the background before you open them. Other ROMs show Skipped.": "",
+  "More logging switches off": "",
+  "Disable debug and trace props and Extra logging props off also clear more IMS, radio, Bluetooth snoop, logkit and display driver log switches.": "",
+  "No mobile data in background": "",
+  "Chosen apps cannot use mobile data while they are in the background.": "",
+  "This is Android’s own Background data switch, set for every app you pick. An app you open uses data as usual, and Wi-Fi is not affected (except metered Wi-Fi such as a hotspot). Protected apps are skipped. Off or Revert gives every app its background data back.": "",
+  "Pick a level or type a mA value. Run Calibrate once, because every phone is different. Older Snapdragon phones use their own thermal levels; phones without charger levels get the mA value as their charging current limit.": "",
+  "New in Protected apps, off by default. Apps you pick cannot use mobile data while they are in the background. An app you open uses data as usual, and Wi-Fi is not affected.": "",
+  "Cooler charging on more phones": "",
+  "Older Snapdragon phones now use their own thermal levels. Phones without charger levels get the mA value as their charging current limit, which comes back to stock on Revert.": "",
+  "More bypass switches": "",
+  "Bypass Charging also tries the charging switches of Google Pixel, wireless charging and more kernels, and the thermal levels of older Snapdragon phones as a current limit.": ""
  },
  "patterns": {
   "{0} ({1}–{2}, 0 = keep stock, default {3})": "",

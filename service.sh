@@ -28,6 +28,7 @@ HC_CFG=$HC_BOOTCFG
 on debug_props && hc_props "$HC_DEBUG_PROPS" persist >/dev/null
 on blur_off && hc_props "$HC_BLUR_PROPS" persist >/dev/null
 on x_props && apply_props_file "$MODDIR/common/x_props.txt" persist >/dev/null
+on x_preload && hc_preload_rom && hc_props "$HC_PRELOAD_PROPS" persist >/dev/null
 
 # ---------- wait for boot (bounded) ----------
 _i=0
@@ -70,7 +71,7 @@ if [ -f "$MODDIR/disable" ] || [ -n "${_pfd_ok:-}" ]; then
   : # switched off / safe mode, or post-fs-data ran: status_pfd.conf is from this boot
 else
   log "post-fs-data stage was skipped this boot (root manager): re-applying its features from service"
-  sed -i '/^log_reduce=/d;/^debug_props=/d;/^x_props=/d' "$HC_STATUS"
+  sed -i '/^log_reduce=/d;/^debug_props=/d;/^x_props=/d;/^x_preload=/d' "$HC_STATUS"
   if on log_reduce; then
     if resetprop -n log.tag W >/dev/null 2>&1; then
       st log_reduce applied "only Warning+ logs written (service fallback)"
@@ -93,6 +94,17 @@ else
     else st x_props failed "no prop accepted (resetprop missing or refused)"; fi
   else
     st x_props off
+  fi
+  if on x_preload; then
+    if hc_preload_rom; then
+      _c=$(hc_props "$HC_PRELOAD_PROPS")
+      if [ "${_c:-0}" -gt 0 ]; then st x_preload applied "$_c preload props turned off for this boot (service fallback)"
+      else st x_preload failed "no prop accepted (resetprop missing or refused)"; fi
+    else
+      st x_preload skipped "needs Xiaomi HyperOS or MIUI (miui-services.jar and miui-framework.jar not found)"
+    fi
+  else
+    st x_preload off
   fi
   # SurfaceFlinger reads its timers when it starts: they could not be set before it started,
   # so let rr_adapt report honestly (0 props set by post-fs-data)
@@ -130,6 +142,7 @@ f_wakelock_block
 # ---------- ROM: blocked apps first (a moved app's protect record is restored
 # by f_bg_block itself), then protected apps ----------
 f_bg_block
+f_bg_data
 f_protect_apps
 f_app_bucket
 f_app_disable

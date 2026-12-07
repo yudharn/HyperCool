@@ -32,6 +32,7 @@
     wl_list: 'wlan_pno_wl;wlan_extscan_wl;wcnss_filter_lock',
     protect_pkgs: 'com.whatsapp,com.whatsapp.w4b,org.telegram.messenger,org.telegram.plus,com.facebook.orca,jp.naver.line.android,com.discord,com.google.android.gm',
     bg_block_pkgs: '',
+    bg_data_pkgs: '',
     app_disable_pkgs: '',
     x_cache_keep_pkgs: '',
     game_mode_pkgs: '',
@@ -234,12 +235,12 @@
     cpu_cap: 'cpu', prime_park: 'park', gpu_cap: 'gpu', gpu_idle: 'power', walt_tune: 'gauge', input_boost_off: 'touch',
     bg_cpuset: 'layers', blur_off: 'blur', charge_cool: 'bolt', cpu_idle: 'moon', soff_prof: 'moon', wifi_keep: 'signal', soff_radio: 'bed', soff_sensors: 'moon', soff_data: 'dataoff', nr_off: 'signal', wl_hunt: 'lock', alarm_hunt: 'clock', drain_alert: 'bell', hibernate: 'moon', bat_hist: 'chart', temp_warn: 'bell', game_mode: 'game', chg_pause: 'power', bus_cap: 'mem', screen_res: 'monitor', f2fs_gc: 'disk', x_dexopt_auto: 'disk', ufs_pm: 'disk',
     vm_tune: 'mem', io_tune: 'pulse', debug_off: 'bug', debug_props: 'term', wakelock_block: 'lock', protect_apps: 'shield',
-    app_bucket: 'apps', bg_block: 'ban', app_disable: 'warn', app_freezer: 'snow', doze_aggr: 'bed', devcfg_lock: 'sync', gms_doze: 'gms', scan_off: 'wifioff', loc_throttle: 'pulse',
+    app_bucket: 'apps', bg_block: 'ban', bg_data: 'dataoff', app_disable: 'warn', app_freezer: 'snow', doze_aggr: 'bed', devcfg_lock: 'sync', gms_doze: 'gms', scan_off: 'wifioff', loc_throttle: 'pulse',
     net_save: 'signal', standby: 'hour', drain_monitor: 'chart', alarm_quota: 'clock', dozewl_clean: 'apps', fastpair_off: 'signal', ble_soff: 'signal', app_hib: 'moon', low_bat: 'saver', night_saver: 'moon', stats_reduce: 'chart', tracking_off: 'eyeoff', debloat: 'trash', joyose_off: 'game', heat_guard: 'warn',
     log_reduce: 'log', saver_policy: 'saver', saver_trigger: 'percent', refresh_rate: 'monitor', rr_adapt: 'monitor', rr_app: 'monitor', saver_dim: 'leaf', smart_px: 'layers', anim_scale: 'film', apply_delay: 'clock',
     x_sched: 'gauge', x_kquiet: 'bug', x_net: 'signal', x_io: 'disk', x_xiaomi_fw: 'game', x_balanced: 'sliders', x_kcommon: 'signal', x_ram_opt: 'mem',
     x_multitask: 'layers', x_zram: 'mem', x_gms_freeze: 'gms', x_track: 'eyeoff', x_log_nuke: 'log', x_diag: 'term',
-    x_props: 'sliders', x_cache_auto: 'trash', x_cache_keep: 'shield', cpu_cap_little: 'cpu', x_cache_notify: 'bell', boot_notify: 'bell', x_kpower: 'leaf', x_vm_lite: 'mem', x_eas: 'leaf', x_job_limit: 'clock', x_compact: 'layers', x_rpm: 'power'
+    x_props: 'sliders', x_preload: 'apps', x_cache_auto: 'trash', x_cache_keep: 'shield', cpu_cap_little: 'cpu', x_cache_notify: 'bell', boot_notify: 'bell', x_kpower: 'leaf', x_vm_lite: 'mem', x_eas: 'leaf', x_job_limit: 'clock', x_compact: 'layers', x_rpm: 'power'
   };
   // each feature goes to the group that lists it, in that order
   var SEC_POS = {};
@@ -265,9 +266,9 @@
   // WebUI's storage; a new version brings its own list)
   var NEW_VER = '2.5.0';
   var NEW_KEYS = ['wl_hunt', 'alarm_hunt', 'low_bat', 'night_saver', 'app_hib', 'drain_monitor', 'alarm_quota',
-    'dozewl_clean', 'fastpair_off', 'ble_soff', 'heat_guard', 'chg_pause', 'ap_lang', 'soff_sensors', 'x_job_limit', 'x_kquiet'];
+    'dozewl_clean', 'fastpair_off', 'ble_soff', 'heat_guard', 'chg_pause', 'ap_lang', 'soff_sensors', 'x_job_limit', 'x_kquiet', 'x_preload', 'bg_data', 'charge_cool'];
   // features changed again later carry their own version (the tag comes back once)
-  var NEW_VER_OF = { chg_pause: '2.5.2', ap_lang: '2.5.5', soff_sensors: '2.5.6', x_job_limit: '2.5.6', x_kquiet: '2.5.6' };
+  var NEW_VER_OF = { chg_pause: '2.5.2', ap_lang: '2.5.5', soff_sensors: '2.5.6', x_job_limit: '2.5.6', x_kquiet: '2.5.6', x_preload: '2.5.8', bg_data: '2.5.8', charge_cool: '2.5.8' };
   var NEW_LANGS = ['ar'];
   function newVer(k) { return NEW_VER_OF[k] || NEW_VER; }
   var newSeen = {};
@@ -846,7 +847,7 @@
   }
   // Custom preset: a snapshot of the switches and options (app lists and custom strings are kept out)
   var CUSTOM = null;
-  var CUSTOM_SKIP = ['apply_delay', 'protect_pkgs', 'wl_list', 'bg_block_pkgs', 'app_disable_pkgs', 'x_cache_keep_pkgs', 'doze_custom', 'saver_constants'];
+  var CUSTOM_SKIP = ['apply_delay', 'protect_pkgs', 'wl_list', 'bg_block_pkgs', 'bg_data_pkgs', 'app_disable_pkgs', 'x_cache_keep_pkgs', 'doze_custom', 'saver_constants'];
   function askSaveCustom() {
     modal('Custom preset', '<p>Save the current switches and options as your Custom preset? App lists are not included. You can load it later with one tap.</p>',
       [{ label: 'Cancel' }, { label: 'Save', primary: true, fn: saveCustom }]);
@@ -880,7 +881,7 @@
     if (pr.v === null) {
       Object.keys(d).forEach(function (k) {
         // keep the user's own lists
-        if (k === 'protect_pkgs' || k === 'wl_list' || k === 'bg_block_pkgs' || k === 'app_disable_pkgs' || k === 'x_cache_keep_pkgs' ||
+        if (k === 'protect_pkgs' || k === 'wl_list' || k === 'bg_block_pkgs' || k === 'bg_data_pkgs' || k === 'app_disable_pkgs' || k === 'x_cache_keep_pkgs' ||
             k === 'game_mode_pkgs' || k === 'chg_pause_game_pkgs' || k === 'rr_app_pkgs' || k === 'doze_custom' || k === 'saver_constants') return;
         if (PRESET_KEEP[k]) return;
         cfg[k] = d[k];
@@ -951,7 +952,7 @@
     pk.f = f;
     pk.sel = {};
     (f.custom ? f.custom.get() : String(cfg[f.text.k] || '')).split(',').filter(Boolean).forEach(function (x) { pk.sel[x] = true; });
-    $('pk-title').textContent = f.custom ? f.custom.title : f.text.k === 'protect_pkgs' ? 'Protected apps' : f.text.k === 'bg_block_pkgs' ? 'Block in background' : f.text.k === 'x_cache_keep_pkgs' ? 'Keep cache of these apps' :
+    $('pk-title').textContent = f.custom ? f.custom.title : f.text.k === 'protect_pkgs' ? 'Protected apps' : f.text.k === 'bg_block_pkgs' ? 'Block in background' : f.text.k === 'bg_data_pkgs' ? 'No mobile data in background' : f.text.k === 'x_cache_keep_pkgs' ? 'Keep cache of these apps' :
       f.text.k === 'game_mode_pkgs' ? 'Games' : f.text.k === 'chg_pause_game_pkgs' ? 'Games for bypass' : f.text.k === 'rr_app_pkgs' ? 'Apps at the lower refresh rate' : 'Disable apps (pick with care)';
     $('pk-search').value = '';
     $('pk-list').innerHTML = '<div class="hint">Reading installed apps…</div>';
@@ -1011,9 +1012,9 @@
       'walt_up_rate', 'walt_sched_boost_off', 'walt_task_util', 'input_boost_off', 'input_boost_mode', 'bg_cpuset', 'bg_uclamp', 'bg_daemons', 'bg_sys_uclamp', 'bg_sys_latency', 'bg_rel', 'blur_off', 'heat_guard', 'heat_guard_temp', 'heat_guard_cpu', 'heat_guard_rr', 'heat_guard_bg', 'heat_guard_dex', 'heat_guard_saver', 'temp_warn', 'temp_warn_temp', 'temp_warn_cause', 'temp_warn_rise', 'game_mode', 'game_mode_fps', 'game_mode_scale', 'game_mode_pkgs', 'charge_cool', 'charge_cool_level', 'chg_pause', 'chg_pause_temp', 'chg_pause_level', 'chg_pause_game', 'chg_pause_game_screen', 'chg_pause_game_pkgs', 'chg_pause_how']],
     ['Battery drain (kernel)', ['soff_prof', 'soff_cpu', 'soff_gpu', 'soff_boost', 'wifi_keep', 'soff_radio', 'soff_radio_min', 'soff_radio_bt', 'soff_data', 'soff_data_min', 'soff_data_mobile', 'soff_data_nfc', 'soff_sensors', 'soff_sensors_min', 'nr_off', 'nr_off_soff', 'nr_off_min', 'nr_off_heat', 'drain_alert', 'drain_alert_notify', 'drain_alert_rate', 'drain_cause', 'drain_cause_min', 'wl_hunt', 'wl_hunt_min', 'alarm_hunt', 'alarm_hunt_rate', 'bat_hist', 'cpu_idle', 'ufs_pm', 'vm_tune', 'vm_writeback', 'vm_stat_interval', 'vm_dirty_bg', 'vm_dirty', 'io_tune', 'debug_off',
       'debug_props', 'wakelock_block', 'wl_list']],
-    ['Protected apps', ['protect_apps', 'protect_pkgs', 'app_bucket', 'bg_block', 'bg_block_pkgs', 'bg_block_exact', 'hibernate', 'hibernate_min', 'hibernate_mode', 'app_hib', 'app_disable', 'app_disable_pkgs']],
+    ['Protected apps', ['protect_apps', 'protect_pkgs', 'app_bucket', 'bg_block', 'bg_block_pkgs', 'bg_block_exact', 'bg_data', 'bg_data_pkgs', 'hibernate', 'hibernate_min', 'hibernate_mode', 'app_hib', 'app_disable', 'app_disable_pkgs']],
     ['Battery drain (HyperOS / ROM)', ['app_freezer', 'doze_aggr', 'doze_custom', 'devcfg_lock', 'gms_doze', 'scan_off', 'loc_throttle', 'net_save',
-      'standby', 'drain_monitor', 'alarm_quota', 'dozewl_clean', 'fastpair_off', 'ble_soff', 'stats_reduce', 'tracking_off', 'debloat', 'joyose_off', 'log_reduce']],
+      'standby', 'drain_monitor', 'alarm_quota', 'dozewl_clean', 'fastpair_off', 'ble_soff', 'stats_reduce', 'tracking_off', 'debloat', 'joyose_off', 'x_preload', 'log_reduce']],
     ['Long battery / saver', ['saver_policy', 'saver_vib', 'saver_constants', 'saver_trigger', 'low_bat', 'low_bat_level', 'low_bat_s1', 'low_bat_s2', 'low_bat_s3', 'low_bat_s4', 'night_saver', 'night_saver_from', 'night_saver_to', 'saver_dim', 'smart_px', 'refresh_rate', 'rr_adapt', 'rr_active', 'rr_idle', 'rr_hold', 'rr_app', 'rr_app_hz', 'rr_app_pkgs', 'anim_scale', 'screen_res']],
     ['Advanced', ['apply_delay', 'boot_notify']],
     ['More: extra kernel', ['x_sched', 'x_kquiet', 'x_net', 'x_net_tcp', 'x_io', 'x_xiaomi_fw', 'x_balanced', 'x_bal_bus', 'x_kcommon']],
@@ -1156,8 +1157,6 @@
     if (!(parseInt(c.cfg_ver, 10) >= 6)) {
       if (String(c.bg_cpuset) === '0') c.bg_cpuset = '1';
       if (String(c.x_sched) === '0') c.x_sched = '1';
-      // Disable kernel touch boost is now Lighter kernel touch boost: it moves to Light (recommended)
-      if (String(c.input_boost_off) === '1') c.input_boost_mode = '1';
       c.cfg_ver = '6';
     }
     return c;
@@ -1198,7 +1197,7 @@
       var d = defaults();
       var fileCfg = migrate(parseKV(sec.CFG));
       saved = {};
-      var LISTS = { protect_pkgs: 1, wl_list: 1, bg_block_pkgs: 1, app_disable_pkgs: 1, x_cache_keep_pkgs: 1, game_mode_pkgs: 1, chg_pause_game_pkgs: 1, rr_app_pkgs: 1 };
+      var LISTS = { protect_pkgs: 1, wl_list: 1, bg_block_pkgs: 1, bg_data_pkgs: 1, app_disable_pkgs: 1, x_cache_keep_pkgs: 1, game_mode_pkgs: 1, chg_pause_game_pkgs: 1, rr_app_pkgs: 1 };
       Object.keys(d).forEach(function (k) {
         var v = fileCfg[k];
         saved[k] = (v !== undefined && (v !== '' || LISTS[k])) ? v : d[k];
@@ -2438,7 +2437,7 @@
       ' echo "== wake lock / alarm hunters"; echo "held now:"; cat $D/wlh.save 2>/dev/null; echo "alarm look:"; head -n 12 $D/alarm.prev 2>/dev/null; echo "slowed:"; grep "^alarm_hunt|" $D/backup/rom.bak 2>/dev/null;' +
       ' echo "== battery saver / low battery"; echo "low_power=$(settings get global low_power 2>/dev/null) data_saver=$(cmd netpolicy get restrict-background 2>/dev/null)"; ls $D 2>/dev/null | grep -E "^saver\\.(own|useroff|want)"; echo "low.save:"; cat $D/low.save 2>/dev/null;' +
       ' echo "== heat hours / measured capacity"; cat $D/heat.days 2>/dev/null; cat $D/cap.log 2>/dev/null;' +
-      ' echo "== standby lists"; echo "protected: $(cat $D/protected.list 2>/dev/null | grep -c .) apps"; for x in app_hib dozewl_clean bg_block alarm_quota drain_monitor fastpair_off ble_soff; do echo "$x: $(cat $D/backup/rom.bak 2>/dev/null | grep -c "^$x|") records"; done; echo "hibernated: $(grep "^app_hib|" $D/backup/rom.bak 2>/dev/null | cut -d"|" -f4 | head -n 30 | tr "\\n" " ")"; echo "back to optimized: $(grep "^dozewl_clean|" $D/backup/rom.bak 2>/dev/null | cut -d"|" -f4 | head -n 30 | tr "\\n" " ")";' +
+      ' echo "== standby lists"; echo "protected: $(cat $D/protected.list 2>/dev/null | grep -c .) apps"; for x in app_hib dozewl_clean bg_block bg_data alarm_quota drain_monitor fastpair_off ble_soff; do echo "$x: $(cat $D/backup/rom.bak 2>/dev/null | grep -c "^$x|") records"; done; echo "hibernated: $(grep "^app_hib|" $D/backup/rom.bak 2>/dev/null | cut -d"|" -f4 | head -n 30 | tr "\\n" " ")"; echo "back to optimized: $(grep "^dozewl_clean|" $D/backup/rom.bak 2>/dev/null | cut -d"|" -f4 | head -n 30 | tr "\\n" " ")";' +
       ' echo "== boot log"; cat $D/boot.log 2>/dev/null || echo "(no boot log yet)";' +
       ' } > "$f" 2>&1 || { echo "write failed" >&2; exit 4; }; echo "OK|$f"').then(function (r) {
       var m = /OK\|(.+)/.exec(r.stdout || '');

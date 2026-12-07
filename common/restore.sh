@@ -36,6 +36,13 @@ _hc_undo() {
       else
         device_config put "$2" "$3" "$4" </dev/null >/dev/null 2>&1
       fi ;;
+    netbg)
+      # ns = uid, key = package (both names of the list, a ROM may have renamed it)
+      cmd netpolicy remove restrict-background-blacklist "$2" </dev/null >/dev/null 2>&1
+      cmd netpolicy remove restrict-background-denylist "$2" </dev/null >/dev/null 2>&1
+      case " $(cmd netpolicy list restrict-background-blacklist </dev/null 2>/dev/null | tr -c '0-9' ' ') " in
+        *" $2 "*) return 1 ;;
+      esac ;;
     sync)
       device_config set_sync_disabled_for_tests "${4:-none}" </dev/null >/dev/null 2>&1 ;;
     pkg)
@@ -94,7 +101,7 @@ _hc_undo() {
 # "pm path" is empty for every package, and dropping records then would lose
 # the ROM originals without a trace. In that case fail (keep the record).
 _hc_pkg_gone() {
-  case "$1" in pkg|appop|bucket|rbucket|inactive|wl|uwl|syswl|hib) ;; *) return 1 ;; esac
+  case "$1" in pkg|appop|bucket|rbucket|inactive|wl|uwl|syswl|hib|netbg) ;; *) return 1 ;; esac
   [ -n "$(pm path android </dev/null 2>/dev/null)" ] || return 1
   # a "pkg" record can also be a component (package/full.class.Name, x_gms_freeze):
   # "pm path" only answers for packages, so ask for the host package of the component
@@ -230,6 +237,17 @@ _hc_flex() {
   [ -f "$HC_DATA/.job_flex" ] || return 0
   cmd jobscheduler reset-flex-policy </dev/null >/dev/null 2>&1
   rm -f "$HC_DATA/.job_flex"
+  return 0
+}
+
+# charge current limit lowered by Cooler charging (kernels without charger levels): the stock value,
+# unless something else changed it since
+_hc_cc_ma() {
+  [ -s "$HC_DATA/charge_cool.ma" ] || return 0
+  IFS='|' read -r _cn _co _ct < "$HC_DATA/charge_cool.ma"
+  rm -f "$HC_DATA/charge_cool.ma"
+  [ -n "$_cn" ] && [ -e "$_cn" ] || return 0
+  [ "$(cat "$_cn" 2>/dev/null)" = "$_ct" ] && { chmod u+w "$_cn" 2>/dev/null; echo "$_co" > "$_cn"; } 2>/dev/null
   return 0
 }
 
@@ -535,6 +553,7 @@ _hc_main() {
     _hc_nr || _rc=1
     # JobScheduler flex policy (x_job_limit): memory-only, so it is not in rom.bak
     _hc_flex
+    _hc_cc_ma
     # Battery Saver turned on by HyperCool, and what the low-battery mode changed
     _hc_saver
     hc_low_release || _rc=1
@@ -552,6 +571,7 @@ _hc_main() {
       _hc_stop_rr || _rc=1
     fi
     [ "$_feat" = "x_job_limit" ] && _hc_flex
+    [ "$_feat" = "charge_cool" ] && _hc_cc_ma
     restore_feature "$_feat" || _rc=1
     if [ "$_rc" -eq 0 ]; then
       echo "Restored: $_feat"

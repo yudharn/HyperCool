@@ -6,7 +6,9 @@ export PATH=/system/bin:/system/xbin:/vendor/bin:/data/adb/ksu/bin:/data/adb/mag
 
 HC_DATA=/data/adb/hypercool
 B=/sys/class/power_supply/battery
-N=$B/charge_control_limit
+# charger level node: charge_control_limit, or system_temp_level on older Qualcomm kernels
+N=$B/charge_control_limit; NM=$B/charge_control_limit_max
+[ -e "$N" ] || { N=$B/system_temp_level; NM=$B/num_system_temp_levels; }
 OUT=$HC_DATA/charge_levels.conf
 TMP=$HC_DATA/.charge_levels.tmp
 PROG=$HC_DATA/charge_cal.progress
@@ -32,8 +34,8 @@ finish() {
 trap finish EXIT
 trap 'exit 1' INT TERM
 
-MAX=$(cat $B/charge_control_limit_max 2>/dev/null)
-case "$MAX" in ''|*[!0-9]*|0) prog "error|no charge_control_limit on this kernel"; exit 1 ;; esac
+MAX=$(cat "$NM" 2>/dev/null)
+case "$MAX" in ''|*[!0-9]*|0|1) prog "error|no charger levels on this kernel"; exit 1 ;; esac
 [ "$(cat $B/status 2>/dev/null)" = "Charging" ] || { prog "error|plug in the fast charger first"; exit 1; }
 
 # average current_now over N seconds in mA, signed (current_now is in uA)

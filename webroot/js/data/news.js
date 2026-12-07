@@ -77,6 +77,13 @@ var HC = window.HC || (window.HC = {});
       ['Lighter touch boost', 'Disable kernel touch boost is now Lighter kernel touch boost: by default it keeps the boost but cuts it to 40 ms and drops the big-core push, so the UI and the camera shutter stay quick. Off is still there.'],
       ['Quicker idle refresh rate', 'Adaptive refresh rate goes back to the idle rate 1 s after the last touch by default.'],
       ['Recommended preset', 'Background apps on little cores and Scheduler and governor tuning are on in Recommended, and an update turns them on if they were still off.']
+    ],
+    '2.5.8': [
+      ['Stop app preloading', 'New in Standby drain, off by default: on Xiaomi HyperOS and MIUI the ROM stops preparing apps in the background before you open them. Other ROMs show Skipped.'],
+      ['More logging switches off', 'Disable debug and trace props and Extra logging props off also clear more IMS, radio, Bluetooth snoop, logkit and display driver log switches.'],
+      ['No mobile data in background', 'New in Protected apps, off by default. Apps you pick cannot use mobile data while they are in the background. An app you open uses data as usual, and Wi-Fi is not affected.'],
+      ['Cooler charging on more phones', 'Older Snapdragon phones now use their own thermal levels. Phones without charger levels get the mA value as their charging current limit, which comes back to stock on Revert.'],
+      ['More bypass switches', 'Bypass Charging also tries the charging switches of Google Pixel, wireless charging and more kernels, and the thermal levels of older Snapdragon phones as a current limit.']
     ]
   };
 })();

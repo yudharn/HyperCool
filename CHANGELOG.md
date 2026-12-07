@@ -1,6 +1,14 @@
 # Changelog
 
-> Current build: **v2.5.7 (257)**.
+> Current build: **v2.5.8 (258)**.
+
+## v2.5.8 (258)
+
+- New: Stop app preloading (Xiaomi HyperOS / MIUI only, off by default) turns off the ROM's app prestart, preload, precache, smart cache, dex and startup-class preload and the Smart Power Control process restart for this boot.
+- Changed: Disable debug and trace props and Extra logging props off also clear more IMS, radio, Bluetooth snoop, logkit and display driver log switches.
+- New: No mobile data in background (Protected apps, off by default) uses Android's own Background data switch for the apps you pick; open apps and Wi-Fi are not affected.
+- Changed: Cooler charging supports the thermal levels of older Snapdragon kernels (`system_temp_level`) and, on kernels with no charger level, sets the charge current limit itself (the stock value comes back on Revert).
+- Changed: Bypass Charging also tries the charging switches of Google Pixel, wireless charging and more kernels, and the thermal levels of older Snapdragon phones as a current limit.
 
 ## v2.5.7 (257)
 

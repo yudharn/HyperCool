@@ -128,11 +128,14 @@ bypass|$HC_SYS/class/asuslib/charger_limit_en|0|1
 bypass|$HC_SYS/devices/platform/lge-unified-nodes/charging_completed|0|1
 bypass|$HC_SYS/kernel/debug/google_charger/chg_suspend|0|1
 bypass|$HC_SYS/module/qpnp_adaptive_charge/parameters/blocking|0|1
+bypass|$PS/maxfg/offmode_charger|0|1
+bypass|$PS/idt/pin_enabled|1|0
 limit|$PS/battery/constant_charge_current|@|0
 limit|$PS/battery/fast_charge_current|@|0
 limit|$PS/battery/thermal_input_current|@|0
 limit|$PS/battery/charge_control_limit|@|@max
 limit|$PS/charger/charge_control_limit|@|@max
+limit|$PS/battery/system_temp_level|@|@max
 limit|$PS/battery/siop_level|@|0
 reg|$HC_SYS/class/qcom-battery/mtbf_current|@|R
 cut|$PS/battery/input_suspend|0|1
@@ -146,10 +149,22 @@ cut|$HC_SYS/class/battchg_ext/input_suspend|0|1
 cut|$PS/main/input_suspend|0|1
 cut|$PS/usb/input_suspend|0|1
 cut|$HC_SYS/devices/platform/soc/soc:qcom,pmic_glink/soc:qcom,pmic_glink:mmi,qti-glink-charger/force_usb_suspend|0|1"
+# switches whose exact name differs per kernel (older Qualcomm PMIC charger module, Samsung-style
+# battery/device): the ones this kernel has are added once, when the keeper starts
+for _g in "$HC_SYS"/module/pm*_charger/parameters/disabled "$PS"/battery/device/*stop_charging; do
+  [ -e "$_g" ] && NODES="$NODES
+bypass|$_g|0|1"
+done
 GL=$(grep -E '^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$' "$GAMEF" 2>/dev/null | tr '\n' ' ')
 [ -n "$GL" ] || GAME=0
 
 rd() { cat "$1" 2>/dev/null; }
+# the number of charger levels of a level node: <node>_max (charge_control_limit), or
+# num_system_temp_levels beside an older Qualcomm system_temp_level (its top value cuts the input,
+# so the lowest charging level is one below it, as with charge_control_limit_max)
+lvmax() {
+  case "$1" in */system_temp_level) rd "${1%/*}/num_system_temp_levels" ;; *) rd "${1}_max" ;; esac
+}
 temp() {
   _t=$(rd "$PS/battery/temp")
   case "$_t" in ''|-) return 1 ;; esac
@@ -283,13 +298,25 @@ PAUSED=0; PNODE=""; PNORM=""; PVAL=""; PKIND=""; PSINCE=0; PWHY=""; NPAUSE=0; PO
 # the charger thermal level Cooler charging set at boot: put back while charging when something sets a
 # looser one (a lower number: mi_thermald, the charger driver after a replug, the end of a pause).
 # A stricter level (higher number, mi_thermald when hot) is left alone
-CCN=$PS/battery/charge_control_limit
+# Kernels without charger levels: the charge current limit (CMN) is held at or under CMT the same way
+CCN=$(cat "$HC_DATA/charge_cool.node" 2>/dev/null); CCN=${CCN:-$PS/battery/charge_control_limit}
+case "$CCN" in /sys/*) CCN=$HC_SYS${CCN#/sys} ;; esac
 CCL=$(cat "$HC_DATA/charge_cool.level" 2>/dev/null); case "$CCL" in ''|*[!0-9]*) CCL="" ;; esac
 [ -e "$CCN" ] || CCL=""
+CMN=""; CMT=""; CMO=""
+[ -s "$HC_DATA/charge_cool.ma" ] && IFS='|' read -r CMN CMO CMT < "$HC_DATA/charge_cool.ma"
+case "$CMN" in /sys/*) CMN=$HC_SYS${CMN#/sys} ;; esac
+case "$CMT" in ''|*[!0-9]*) CMN="" ;; esac
+[ -n "$CMN" ] && [ -e "$CMN" ] || { CMN=""; CMT=""; }
 cc_tick() {
-  [ -n "$CCL" ] || return 0
+  [ -n "$CMN" ] && [ ! -s "$HC_DATA/charge_cool.ma" ] && { CMN=""; CMT=""; }
+  [ -n "$CCL$CMN" ] || return 0
   plugged || return 0
   cal && return 0
+  if [ -n "$CMN" ] && ! { [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CMN" ]; }; then
+    _cv=$(rd "$CMN"); case "$_cv" in ''|*[!0-9]*) ;; *) [ "$_cv" -gt "$CMT" ] && wr "$CMN" "$CMT" ;; esac
+  fi
+  [ -n "$CCL" ] || return 0
   # the pause itself uses this node now
   [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CCN" ] && return 0
   _cv=$(rd "$CCN"); case "$_cv" in ''|*[!0-9]*) return 0 ;; esac
@@ -443,7 +470,7 @@ known_on() {
     _nv=$_cur
   fi
   if [ "$_pv" = @max ]; then
-    _mx=$(rd "${_rn}_max"); case "$_mx" in ''|*[!0-9]*) return 1 ;; esac
+    _mx=$(lvmax "$_rn"); case "$_mx" in ''|*[!0-9]*) return 1 ;; esac
     _pv=$((_mx - 1)); [ "$_nv" -ge "$_pv" ] && return 1
   fi
   case "$_cur" in *[!0-9\ ]*) ;; *) wo "$_rn" || { same "$_cur" "$_pv" && return 1; } ;; esac
@@ -488,7 +515,7 @@ pause_on() {
       _nv=$_cur
     fi
     if [ "$_pv" = @max ]; then
-      _mx=$(rd "${_n}_max"); case "$_mx" in ''|*[!0-9]*) continue ;; esac
+      _mx=$(lvmax "$_n"); case "$_mx" in ''|*[!0-9]*) continue ;; esac
       [ "$_mx" -gt 1 ] || continue
       _pv=$((_mx - 1)); [ "$_nv" -ge "$_pv" ] && continue
     fi
@@ -529,7 +556,7 @@ pause_on() {
       _ln=$(echo "$NODES" | grep -F "|$_b|" | head -n 1); [ -n "$_ln" ] || continue
       _nv=$(echo "$_ln" | cut -d'|' -f3); _pv=$(echo "$_ln" | cut -d'|' -f4)
       [ "$_nv" = @ ] && { _nv=$(rd "$_b"); case "$_nv" in ''|*[!0-9]*|0) continue ;; esac; }
-      if [ "$_pv" = @max ]; then _mx=$(rd "${_b}_max"); case "$_mx" in ''|*[!0-9]*) continue ;; esac; _pv=$((_mx - 1)); fi
+      if [ "$_pv" = @max ]; then _mx=$(lvmax "$_b"); case "$_mx" in ''|*[!0-9]*) continue ;; esac; _pv=$((_mx - 1)); fi
       echo "$_b|$_nv|$_pv|cut" > "$SAVE"
       wr "$_b" "$_pv" && took "$_b" "$_pv" && { _ok="ok|cut|$_b|$_nv|$_pv"; break; }
       wrn "$_b" "$_nv"; rm -f "$SAVE"
@@ -558,6 +585,7 @@ pause_off() {
   fi
   # back to Cooler charging's level, not to a looser one read when the pause began
   [ "$PNODE" = "$CCN" ] && [ -n "$CCL" ] && case "$_pn" in ''|*[!0-9]*) ;; *) [ "$_pn" -lt "$CCL" ] && _pn=$CCL ;; esac
+  [ "$PNODE" = "$CMN" ] && case "$_pn" in ''|*[!0-9]*) ;; *) [ "$_pn" -gt "$CMT" ] && _pn=$CMT ;; esac
   wrn "$PNODE" "$_pn"
   took "$PNODE" "$_pn" || wr "$PNODE" "$_pn"
   rm -f "$SAVE"
@@ -1005,9 +1033,18 @@ while :; do
   [ "$LBON" = 1 ] && ! on low_bat && { lb_stop; saver_want low 0; saver_sync; LBON=0; }
   [ "$NSV" != 0 ] && ! on night_saver && { saver_want night 0; saver_sync; NSV=0; NSW=0; }
   # Cooler charging set to off: its level is no longer held (the stock level comes back at the next boot)
-  [ -n "$CCL" ] && grep -q '^charge_cool=0$' "$HC_DATA/config.conf" 2>/dev/null && CCL=""
-  [ "$PAUSE" = 0 ] && [ "$HIST" = 0 ] && [ "$WARN" = 0 ] && [ "$LBON" = 0 ] && [ "$NSV" = 0 ] && [ -z "$CCL" ] && { WHY="turned off in the settings"; stop; }
-  [ "$POK" = 0 ] && [ "$HIST" = 0 ] && [ "$WARN" = 0 ] && [ "$LBON" = 0 ] && [ "$NSV" = 0 ] && [ -z "$CCL" ] && { WHY="charging pause not possible on this phone"; stop; }
+  if [ -n "$CCL$CMN" ] && grep -q '^charge_cool=0$' "$HC_DATA/config.conf" 2>/dev/null; then
+    # the mA limit goes back to stock at once (when nothing else changed it since), the level at the next boot
+    if [ -n "$CMN" ] && [ -s "$HC_DATA/charge_cool.ma" ]; then
+      # a pause on that node ends at the stock value
+      if [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CMN" ]; then PNORM=$CMO; echo "$PNODE|$PNORM|$PVAL|$PKIND" > "$SAVE"
+      elif [ "$(rd "$CMN")" = "$CMT" ]; then wr "$CMN" "$CMO"; fi
+      rm -f "$HC_DATA/charge_cool.ma"
+    fi
+    CCL=""; CMN=""
+  fi
+  [ "$PAUSE" = 0 ] && [ "$HIST" = 0 ] && [ "$WARN" = 0 ] && [ "$LBON" = 0 ] && [ "$NSV" = 0 ] && [ -z "$CCL$CMN" ] && { WHY="turned off in the settings"; stop; }
+  [ "$POK" = 0 ] && [ "$HIST" = 0 ] && [ "$WARN" = 0 ] && [ "$LBON" = 0 ] && [ "$NSV" = 0 ] && [ -z "$CCL$CMN" ] && { WHY="charging pause not possible on this phone"; stop; }
   _t=$(temp) || _t=""
   _l=$(level) || _l=""
   pause_tick
@@ -1021,7 +1058,7 @@ while :; do
   note
   if [ "$PAUSED" = 1 ] && { [ "$PKIND" = limit ] || [ "$PKIND" = reg ]; }; then sleep "$LSTEP"
   elif [ "$OFFT" -gt 0 ] && [ $(( $(date +%s) - OFFT )) -lt 30 ]; then sleep "$GSTEP"
-  elif [ -n "$CCL" ] && [ $(( $(date +%s) - CCF )) -lt 60 ] && plugged; then sleep "$GSTEP"
+  elif [ -n "$CCL$CMN" ] && [ $(( $(date +%s) - CCF )) -lt 60 ] && plugged; then sleep "$GSTEP"
   # a game from the list is running while charging: looked at every few seconds, so the bypass starts
   # soon after the game comes to the front (only pidof and a few reads; only while plugged in)
   # shellcheck disable=SC2086

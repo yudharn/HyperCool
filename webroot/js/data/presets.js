@@ -6,7 +6,7 @@ var HC = window.HC || (window.HC = {});
   'use strict';
   HC.PRESETS = [
     { n: 'Recommended', v: null },
-    { n: 'Max battery', v: { cpu_cap: '88', cpu_cap_little: '80', prime_park: '0', gpu_cap: '1', gpu_idle: '1', walt_tune: '1', input_boost_off: '1', input_boost_mode: '1',
+    { n: 'Max battery', v: { cpu_cap: '88', cpu_cap_little: '80', prime_park: '0', gpu_cap: '1', gpu_idle: '1', walt_tune: '1', input_boost_off: '1',
         bg_cpuset: '1', bg_uclamp: '80', bg_sys_uclamp: '90', bg_rel: '1', blur_off: '1', cpu_idle: '1', ufs_pm: '1', vm_tune: '1', io_tune: '1', debug_off: '1',
         debug_props: '1', wakelock_block: '1', protect_apps: '1', app_bucket: '1', bg_block: '1', app_freezer: '1', doze_aggr: '3', devcfg_lock: '1', gms_doze: '1',
         scan_off: '1', loc_throttle: '2', net_save: '1', standby: '1', stats_reduce: '1', tracking_off: '1', debloat: '1', joyose_off: '1',

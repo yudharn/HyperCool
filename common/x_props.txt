@@ -71,3 +71,6 @@ dalvik.vm.minidebuginfo=false
 dalvik.vm.dex2oat-minidebuginfo=false
 # lmkd stops sending a statsd report for every app it kills
 persist.sys.lmk.reportkills=false
+# OEM logkit and display driver (mdp composition) logging
+persist.sys.logkit.ctrlcode=0
+debug.mdpcomp.logs=0

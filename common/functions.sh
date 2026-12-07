@@ -102,7 +102,7 @@ cnt_fail() { HC_FAIL=$((HC_FAIL + 1)); }
 
 # ================================================================ runtime props
 # Runtime only (resetprop -n): never written to persistent storage.
-HC_DEBUG_PROPS="persist.vendor.ssr.enable_ramdumps=0 persist.sys.offlinelog.kernel=false persist.sys.offlinelog.logcat=false persist.sys.offlinelog.logcatkernel=false debug.atrace.tags.enableflags=0 persist.traced.enable=0 persist.ims.disableDebugLogs=1 persist.ims.disableQXDMLogs=1 persist.ims.disableIMSLogs=1 persist.ims.enableADBLogs=0 persist.data.qmi.adb_logmask=0 persist.debug.wfd.enable=0 persist.android.strictmode=0 profiler.force_disable_err_rpt=1 profiler.force_disable_ulog=1 libc.debug.malloc=0 vidc.debug.level=0 debug.egl.profiler=0 debug.hwui.skia_tracing_enabled=false debug.hwui.skia_use_perfetto_track_events=false"
+HC_DEBUG_PROPS="persist.vendor.ssr.enable_ramdumps=0 persist.sys.offlinelog.kernel=false persist.sys.offlinelog.logcat=false persist.sys.offlinelog.logcatkernel=false debug.atrace.tags.enableflags=0 persist.traced.enable=0 persist.ims.disableDebugLogs=1 persist.ims.disableQXDMLogs=1 persist.ims.disableIMSLogs=1 persist.ims.enableADBLogs=0 persist.data.qmi.adb_logmask=0 persist.debug.wfd.enable=0 persist.android.strictmode=0 profiler.force_disable_err_rpt=1 profiler.force_disable_ulog=1 libc.debug.malloc=0 vidc.debug.level=0 debug.egl.profiler=0 debug.hwui.skia_tracing_enabled=false debug.hwui.skia_use_perfetto_track_events=false persist.vendor.ims.debug=0 persist.vendor.ims.loglevel=0 persist.vendor.btstack.enable.snooplog=0 persist.radio.adb_log_on=0 persist.vendor.radio.adb_log_on=0"
 HC_BLUR_PROPS="ro.miui.has_real_blur=0 ro.miui.has_blur=0 ro.miui.backdrop_sampling_enabled=0 persist.sys.background_blur_supported=false persist.sysui.miui_blur_enabled=0 ro.surface_flinger.supports_background_blur=0 ro.sf.blurs_are_expensive=1 disableBlurs=1 enable_blurs_on_windows=0"
 
 # hc_props <list> [persist-only] -> number of props set
@@ -114,6 +114,10 @@ hc_props() {
   done
   echo "$_pc"
 }
+
+# Stop app preloading: Xiaomi HyperOS / MIUI props, each one is read by miui-services.jar or miui-framework.jar
+HC_PRELOAD_PROPS="persist.sys.prestart.proc=false persist.sys.prestart.feedback.enable=false persist.sys.preload.enable=false persist.sys.precache.enable=false persist.sys.smartcache.enable=false persist.sys.app_dexfile_preload.enable=false persist.sys.art_startup_class_preload.enable=false persist.sys.spc.proc_restart_enable=false"
+hc_preload_rom() { [ -f /system_ext/framework/miui-services.jar ] || [ -f /system_ext/framework/miui-framework.jar ]; }
 
 # ================================================================ CPU topology
 hc_policy_by_max() { # $1 = min|max
@@ -699,22 +703,35 @@ hc_dt_u32() {
   done
 }
 
-# Charge current limit through the charger thermal level (battery/charge_control_limit)
+# Charge current limit through the charger thermal level: battery/charge_control_limit (newer Qualcomm,
+# MediaTek), else battery/system_temp_level (older Qualcomm, levels in num_system_temp_levels). A kernel
+# with neither gets the charge current limit itself (hc_cc_ma)
 f_charge_cool() {
-  # charge_cool.level: the level the battery keeper holds while charging (mi_thermald and the end of a
-  # charging pause can set a looser one)
-  rm -f "$HC_DATA/charge_cool.level"
+  # charge_cool.level / .node: the level and node the battery keeper holds while charging (mi_thermald and
+  # the end of a charging pause can set a looser one). charge_cool.ma: the same for the mA fallback
+  rm -f "$HC_DATA/charge_cool.level" "$HC_DATA/charge_cool.node" "$HC_DATA/charge_cool.ma"
   _ma=$(num charge_cool 0)
   case "$_ma" in 1) _ma=3000 ;; 2) _ma=2000 ;; 3) _ma=1500 ;; esac
   [ "$_ma" = 0 ] && { st charge_cool off; return; }
   [ "$_ma" -lt 500 ] && _ma=500
   [ "$_ma" -gt 12000 ] && _ma=12000
   _ua=$((_ma * 1000))
-  _n=/sys/class/power_supply/battery/charge_control_limit
-  _mx=$(rd /sys/class/power_supply/battery/charge_control_limit_max)
   cnt_reset
-  case "$_mx" in ''|*[!0-9]*|0) st charge_cool skipped "no charger thermal level (charge_control_limit) on this kernel"; return ;; esac
-  [ -e "$_n" ] || { st charge_cool skipped "no charge_control_limit node"; return; }
+  _B=/sys/class/power_supply/battery
+  # _off: device-tree element k is level k+_off (qti_battery_charger 1, older smb drivers 0)
+  _n=""; _mx=""; _off=1; _nn=charge_control_limit
+  if [ -e "$_B/charge_control_limit" ]; then
+    _mx=$(rd "$_B/charge_control_limit_max")
+    case "$_mx" in ''|*[!0-9]*|0|1) _mx="" ;; *) _n=$_B/charge_control_limit ;; esac
+  fi
+  if [ -z "$_n" ] && [ -e "$_B/system_temp_level" ]; then
+    _mx=$(rd "$_B/num_system_temp_levels")
+    case "$_mx" in ''|*[!0-9]*|0|1) _mx="" ;; *) _n=$_B/system_temp_level; _off=0; _nn=system_temp_level ;; esac
+  fi
+  if [ -z "$_n" ]; then
+    hc_cc_ma "$_ma"
+    return
+  fi
 
   _lv=""; _lua=""; _tbl=""; _how=""
   _cal=$HC_DATA/charge_levels.conf
@@ -739,18 +756,17 @@ f_charge_cool() {
     done
     [ -n "$_lv" ] && _how="calibrated"
   fi
-  # 2) current per level from the device tree (index 0 = no limit)
+  # 2) current per level from the device tree (level 0 = no limit)
   if [ -z "$_lv" ]; then
     # exact property only (not *-step / wireless tables)
     _tf=$(find /proc/device-tree -name 'qcom,thermal-mitigation' 2>/dev/null | head -n 1)
     [ -n "$_tf" ] && _tbl=$(hc_dt_u32 "$_tf")
   fi
   if [ -z "$_lv" ] && [ -n "$_tbl" ]; then
-    # qti_battery_charger: level 0 = no limit, DT element k = level k+1
     _i=0; _last=""; _lastua=""
     for _v in $_tbl; do
-      _l=$((_i + 1))
-      if [ "$_l" -lt "$_mx" ] && [ "$_v" -gt 0 ]; then
+      _l=$((_i + _off))
+      if [ "$_l" -ge 1 ] && [ "$_l" -lt "$_mx" ] && [ "$_v" -gt 0 ]; then
         _last=$_l; _lastua=$_v
         if [ -z "$_lv" ] && [ "$_v" -le "$_ua" ]; then _lv=$_l; _lua=$_v; fi
       fi
@@ -758,25 +774,61 @@ f_charge_cool() {
     done
     # target below every non-zero level: use the lowest level that still charges
     [ -z "$_lv" ] && { _lv=$_last; _lua=$_lastua; }
-    _how="DT table"
+    [ -n "$_lv" ] && _how="DT table"
   fi
   if [ -z "$_lv" ]; then
-    # no table: linear estimate between ~12 A (level 0) and level max-1
-    _lv=$(( (12000 - _ma) * (_mx - 1) / 11500 ))
+    # no table: linear estimate between the top current (level 0: ~12 A, older Qualcomm ~4 A) and level max-1
+    _top=12000; [ "$_off" = 0 ] && _top=4000
+    [ "$_ma" -ge "$_top" ] && _ma=$((_top - 1))
+    _lv=$(( (_top - _ma) * (_mx - 1) / (_top - 500) ))
     [ "$_lv" -lt 1 ] && _lv=1
     _how="estimate - run Calibrate in the WebUI for exact mA"
   fi
-  [ "$_lv" -ge "$_mx" ] && [ -z "$_lua" ] && _lv=$((_mx - 1))
+  [ "$_lv" -ge "$_mx" ] && _lv=$((_mx - 1))
 
   wn "$_n" "$_lv"
   sleep 2
   _rb=$(rd "$_n")
   if [ "$HC_OK" -gt 0 ] && [ "$_rb" != "$_lv" ]; then
-    st charge_cool failed "level $_lv written but reads $_rb (overridden by mi_thermald)"
+    st charge_cool failed "level $_lv written to $_nn but reads $_rb (overridden by the thermal service)"
     return
   fi
   echo "$_lv" > "$HC_DATA/charge_cool.level"
-  fin charge_cool "thermal level $_lv/$_mx${_lua:+ = $((_lua / 1000)) mA} ($_how), held by the battery keeper while charging; mi_thermald may set a stricter level when hot"
+  echo "$_n" > "$HC_DATA/charge_cool.node"
+  fin charge_cool "thermal level $_lv/$_mx ($_nn)${_lua:+ = $((_lua / 1000)) mA} ($_how), held by the battery keeper while charging; the thermal service may set a stricter level when hot"
+}
+# hc_cc_ma <mA>: no charger level node: the charge current limit itself (mA or uA, as the node reads),
+# only ever lowered (a stock limit already under it stays). node|original|target goes to charge_cool.ma
+# for the battery keeper (a replug can reset it) and for Revert / uninstall
+hc_cc_ma() {
+  _P=/sys/class/power_supply
+  for _c in "$_P/battery/constant_charge_current_max" "$_P/battery/constant_charge_current" \
+            "$_P/main/constant_charge_current_max"; do
+    [ -e "$_c" ] || continue
+    _o=$(rd "$_c"); case "$_o" in ''|*[!0-9]*|0) continue ;; esac
+    # counted per node: a node that refused the value does not make the next one partial
+    cnt_reset
+    if [ "$_o" -gt 100000 ]; then _t=$(($1 * 1000)); _u=1000; else _t=$1; _u=1; fi
+    _cn=${_c#"$_P/"}
+    if [ "$_o" -le "$_t" ]; then
+      cnt_ok
+      fin charge_cool "the charge current limit is already $((_o / _u)) mA ($_cn), at or under $1 mA: left as it is"
+      return
+    fi
+    wn "$_c" "$_t"
+    sleep 1
+    _rb=$(rd "$_c")
+    # the driver may round to its own step: anything under the old value and at most 5% over the target is fine
+    case "$_rb" in ''|*[!0-9]*) _rb=$_o ;; esac
+    if [ "$_rb" -lt "$_o" ] && [ "$_rb" -le $((_t + _t / 20)) ]; then
+      echo "$_c|$_o|$_rb" > "$HC_DATA/charge_cool.ma"
+      fin charge_cool "charge current limit $((_rb / _u)) mA on $_cn (was $((_o / _u)) mA; this kernel has no charger levels), held by the battery keeper while charging"
+      return
+    fi
+    { echo "$_o" > "$_c"; } 2>/dev/null
+    log "  charge_cool: $_cn did not take $_t (reads $_rb), next node"
+  done
+  st charge_cool skipped "no charger level (charge_control_limit / system_temp_level) and no writable charge current limit on this kernel"
 }
 
 # drop a Doze whitelist entry recorded by <feature> (older builds of the screen-off profile),
@@ -1474,6 +1526,54 @@ f_bg_block() {
   done
   _d="$_n apps blocked in background, $_sk protected skipped, $_miss not installed"
   fin bg_block "$_d" "$_d"
+}
+
+# Background data per app: Android's own "Background data" switch (netpolicy restrict-background list).
+# Mobile data and metered Wi-Fi only, and only while the app is in the background: an open app (or one
+# playing in the foreground) uses data as usual, unmetered Wi-Fi is never touched. Android keeps the
+# list across reboots, so each uid HyperCool added is recorded and taken off again by Revert / uninstall
+f_bg_data() {
+  _list=$(cfg bg_data_pkgs "")
+  if ! on bg_data || [ -z "$_list" ]; then
+    restore_feature bg_data
+    if on bg_data; then st bg_data off "no apps picked"; else st bg_data off; fi
+    return
+  fi
+  _nl=restrict-background-blacklist
+  _h=$(cmd netpolicy help </dev/null 2>&1)
+  case "$_h" in
+    *restrict-background-denylist*) _nl=restrict-background-denylist ;;
+    *restrict-background-blacklist*) ;;
+    *) st bg_data skipped "this Android has no per-app background data list (cmd netpolicy)"; return ;;
+  esac
+  cnt_reset
+  prune_pkgs bg_data "$_list"
+  HC_PROTECTED="$(hc_default_apps)$(hc_bound_apps)$(on protect_apps && cfg protect_pkgs ""),$HC_BGB_NEVER"
+  _uids=$(cmd package list packages -U </dev/null 2>/dev/null)
+  _cur=" $(cmd netpolicy list "$_nl" </dev/null 2>/dev/null | tr -c '0-9' ' ') "
+  _n=0; _al=0; _sk=0; _miss=0
+  for _p in $(echo "$_list" | tr ',' ' '); do
+    valid_pkg "$_p" || continue
+    _u=$(echo "$_uids" | sed -n "s/^package:$_p uid:\([0-9]*\).*/\1/p" | head -n 1)
+    if [ -z "$_u" ]; then _miss=$((_miss + 1)); continue; fi
+    if hc_is_protected "$_p"; then restore_feature bg_data "$_p"; _sk=$((_sk + 1)); continue; fi
+    # system uids (Android, phone, Bluetooth...) are shared by many packages: never
+    if [ "$_u" -lt 10000 ]; then _sk=$((_sk + 1)); continue; fi
+    # reinstalled under another uid: the old entry goes first
+    _ru=$(grep "^bg_data|netbg|[0-9]*|$_p|" "$HC_ROMBAK" 2>/dev/null | cut -d'|' -f3 | head -n 1)
+    [ -n "$_ru" ] && [ "$_ru" != "$_u" ] && { restore_feature bg_data "$_p"; _cur=$(echo "$_cur" | sed "s/ $_ru / /"); }
+    case "$_cur" in *" $_u "*)
+      # on the list already: ours from an earlier boot, or set by you in the app settings (left as it is)
+      _al=$((_al + 1)); cnt_ok; continue ;;
+    esac
+    cmd netpolicy add "$_nl" "$_u" </dev/null >/dev/null 2>&1
+    case " $(cmd netpolicy list "$_nl" </dev/null 2>/dev/null | tr -c '0-9' ' ') " in
+      *" $_u "*) rec bg_data netbg "$_u" "$_p"; _cur="$_cur$_u "; _n=$((_n + 1)); cnt_ok ;;
+      *) cnt_fail; log "  bg_data: $_p ($_u) not taken" ;;
+    esac
+  done
+  _d="$_n apps without background mobile data, $_al already, $_sk protected or system skipped, $_miss not installed"
+  fin bg_data "$_d" "$_d"
 }
 
 # ================================================================ ROM: HyperOS
@@ -2184,11 +2284,14 @@ hc_batp_nodes() {
             bypass:/sys/class/qcom-battery/batt_protect_en bypass:/sys/class/battchg_ext/charge_disable \
             bypass:/sys/class/asuslib/charger_limit_en bypass:/sys/devices/platform/lge-unified-nodes/charging_completed \
             bypass:/sys/kernel/debug/google_charger/chg_suspend bypass:/sys/module/qpnp_adaptive_charge/parameters/blocking \
+            bypass:/sys/class/power_supply/maxfg/offmode_charger bypass:/sys/class/power_supply/idt/pin_enabled \
+            $(for _g in /sys/module/pm*_charger/parameters/disabled /sys/class/power_supply/battery/device/*stop_charging; do [ -e "$_g" ] && printf 'bypass:%s ' "$_g"; done) \
             cut:/sys/class/asuslib/charging_suspend_en cut:/sys/kernel/debug/google_charger/input_suspend \
             cut:/sys/class/power_supply/battery/input_suspend \
             limit:/sys/class/power_supply/battery/constant_charge_current limit:/sys/class/power_supply/battery/fast_charge_current \
             limit:/sys/class/power_supply/battery/thermal_input_current limit:/sys/class/power_supply/battery/charge_control_limit \
-            limit:/sys/class/power_supply/charger/charge_control_limit limit:/sys/class/power_supply/battery/siop_level \
+            limit:/sys/class/power_supply/charger/charge_control_limit limit:/sys/class/power_supply/battery/system_temp_level \
+            limit:/sys/class/power_supply/battery/siop_level \
             reg:/sys/class/qcom-battery/mtbf_current \
             cut:/sys/class/qcom-battery/input_suspend cut:/proc/mtk_battery_cmd/en_power_path \
             cut:/sys/class/power_supply/battery/battery_input_suspend \
@@ -2263,7 +2366,7 @@ f_bat_watch() {
     st night_saver off
   fi
   # Cooler charging: its level is held by this keeper while a charger is connected
-  _ccl=0; [ -s "$HC_DATA/charge_cool.level" ] && _ccl=1
+  _ccl=0; { [ -s "$HC_DATA/charge_cool.level" ] || [ -s "$HC_DATA/charge_cool.ma" ]; } && _ccl=1
   [ "$_bp$_bh$_bw$_lbo$_ccl" = 00000 ] && [ "$_nsv" = 0 ] && return 0
   _bwc=$(cfg temp_warn_cause 1); [ "$_bwc" = 0 ] || _bwc=1
   _bwr=$(cfg temp_warn_rise 0); [ "$_bwr" = 1 ] || _bwr=0
