@@ -134,7 +134,7 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 - `sh /data/adb/hypercool/restore.sh --all` puts every system change back by hand
 
 ## Credits
-- Frosty by Drsexo
+- Frosty by Drsexo (GPL-3.0): source of the GMS component list and some of the log cleanup commands
 - Power Saver Pro by @ShastikXD & @TempMeow (some code by @kveld9)
 - Hyper Optimize by Tatsh
 - Xtreme Battery Saver (DethByte64), Universal GMS Doze, sysconfig-patcher
