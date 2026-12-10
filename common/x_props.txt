@@ -74,3 +74,16 @@ persist.sys.lmk.reportkills=false
 # OEM logkit and display driver (mdp composition) logging
 persist.sys.logkit.ctrlcode=0
 debug.mdpcomp.logs=0
+# MIUI/HyperOS, vendor logging/radio and framework tracing switches
+ro.config.nocheckin=1
+ro.miui.log_level=0
+persist.sys.miui_log_level=0
+persist.miui.debug_log=false
+persist.miui.enhanced_log=false
+persist.vendor.log.level=0
+persist.vendor.sys.kernel_log=0
+persist.vendor.radio.ril_log_enabled=0
+persist.vendor.radio.modemlog_enable=0
+persist.traced_perf.enable=0
+persist.sys.strictmode.disable=1
+persist.sys.report_anr=0
