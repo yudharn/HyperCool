@@ -353,7 +353,7 @@ var HC = window.HC || (window.HC = {});
     { k: 'rr_adapt', s: 'saver', src: 'rom', risk: 'moderate', type: 'toggle', def: '1',
       t: 'Adaptive refresh rate',
       d: 'The screen refresh rate drops when you stop touching the screen.',
-      x: 'Highest panel rate while you touch, lowest when you stop (after 1–5 s, 1 s by default). Auto idle skips a 30 Hz panel minimum (usually 60 Hz): 30 Hz can blank the screen on some phones (POCO X6 Pro), so pick 30 only if your panel handles it. Both can be set. Replaces Peak refresh rate while on.',
+      x: 'Highest panel rate while you touch, lowest when you stop (after 1–5 s, 1 s by default). Auto idle skips a 30 Hz panel minimum (usually 60 Hz): 30 Hz can blank the screen on some panels, so pick 30 only if your panel handles it. Both can be set. Replaces Peak refresh rate while on.',
       fields: [{ k: 'rr_active', label: 'Active refresh rate', def: '0', sel: [['0', 'Auto (panel max)'], ['90', 'Medium (90 Hz)'], ['120', 'High (120 Hz)'], ['144', 'Very high (144 Hz)']] },
                { k: 'rr_idle', label: 'Idle refresh rate', def: '0', sel: [['0', 'Auto (safe low)'], ['30', 'Lowest (30 Hz, may blank)'], ['48', 'Very low (48 Hz)'], ['60', 'Low (60 Hz)'], ['90', 'Medium (90 Hz)']] },
                { k: 'rr_hold', label: 'Back to idle rate after the last touch', def: '1', min: 1, max: 5, unit: 's' }] },
