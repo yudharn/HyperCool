@@ -1689,7 +1689,7 @@ f_gms_doze_verify() {
   else
     _d="GMS still in the system whitelist (sys-whitelist rejected, overlay not mounted)"; _state=failed
   fi
-  sed -i "/^gms_doze=/d" "$HC_STATUS"
+  sed -i "/^gms_doze=/d" "${HC_STATUS_OUT:-$HC_STATUS}"
   st gms_doze "$_state" "$_d"
 }
 

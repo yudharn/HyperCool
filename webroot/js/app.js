@@ -50,6 +50,28 @@
     if (f.text) SUBKEYS.push(f.text.k);
   });
 
+  // Config keys that common/apply_now.sh can put in place without a reboot. Everything else
+  // (boot props, kernel one-shot tunables, the x_* extras) still needs the restart.
+  var LIVE_KEYS = {};
+  ('cpu_cap cpu_cap_lock cpu_cap_little cpu_cap_little_lock gpu_cap gpu_cap_lock ' +
+    'refresh_rate rr_adapt rr_active rr_idle rr_hold rr_app rr_app_hz rr_app_pkgs ' +
+    'heat_guard heat_guard_temp heat_guard_cpu heat_guard_rr heat_guard_bg heat_guard_dex heat_guard_saver ' +
+    'charge_cool charge_cool_level charge_cool_temp ' +
+    'chg_pause chg_pause_temp chg_pause_level chg_pause_how chg_pause_game chg_pause_game_screen chg_pause_game_pkgs ' +
+    'temp_warn temp_warn_temp temp_warn_cause temp_warn_rise bat_hist ' +
+    'low_bat low_bat_level low_bat_s1 low_bat_s2 low_bat_s3 low_bat_s4 night_saver night_saver_from night_saver_to ' +
+    'game_mode game_mode_fps game_mode_scale game_mode_pkgs screen_res anim_scale ' +
+    'saver_policy saver_vib saver_constants saver_trigger saver_dim smart_px ' +
+    'x_cache_auto x_cache_days x_cache_min x_cache_keep x_cache_keep_pkgs x_cache_notify ' +
+    'wifi_keep soff_radio soff_radio_min soff_radio_bt soff_data soff_data_min soff_data_mobile soff_data_nfc ' +
+    'soff_sensors soff_sensors_min drain_alert drain_alert_notify drain_alert_rate drain_cause drain_cause_min ' +
+    'wl_hunt wl_hunt_min alarm_hunt alarm_hunt_rate hibernate hibernate_min hibernate_mode ' +
+    'f2fs_gc f2fs_gc_gb f2fs_gc_trim f2fs_gc_temp f2fs_gc_notify x_compact x_dexopt_auto x_dexopt_mode x_dexopt_notify ' +
+    'nr_off nr_off_soff nr_off_min nr_off_heat protect_apps protect_pkgs bg_block bg_block_pkgs bg_block_exact ' +
+    'bg_data bg_data_pkgs app_bucket app_disable app_disable_pkgs app_hib app_freezer doze_aggr doze_custom ' +
+    'devcfg_lock gms_doze scan_off loc_throttle net_save standby alarm_quota drain_monitor fastpair_off ble_soff ' +
+    'dozewl_clean stats_reduce tracking_off debloat joyose_off').split(' ').forEach(function (k) { LIVE_KEYS[k] = 1; });
+
   /* state */
   var cfg = {}, saved = {}, last = {}, status = {}, freqNow = {};
   var customMode = {};
@@ -217,8 +239,10 @@
     var h = '';
     var st = status[f.k];
     var ref = Object.keys(last).length ? last : saved;
-    var pend = relKeys(f).some(function (k) { return ref[k] !== undefined && String(ref[k]) !== String(cfg[k]); });
-    if (pend) h += '<span class="st pending"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>Applies after restart</span>';
+    var diffs = relKeys(f).filter(function (k) { return ref[k] !== undefined && String(ref[k]) !== String(cfg[k]); });
+    var pend = diffs.length > 0;
+    if (pend) h += '<span class="st pending"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>' +
+      (diffs.every(function (k) { return LIVE_KEYS[k]; }) ? 'Ready to apply' : 'Applies after restart') + '</span>';
     // only results that need attention get a tag: partial, unsupported (skipped) and failed
     else if (st && /^(partial|skipped|failed)$/.test(st.state)) h += '<span class="st ' + esc(st.state) + '" title="Result of the last boot">' + esc(STATE_LBL[st.state] || st.state) + '</span>';
     return h;
@@ -638,7 +662,7 @@
   function refreshItem(f) {
     $('chip-' + f.k).innerHTML = statusChip(f);
     var st = status[f.k];
-    $('det-' + f.k).textContent = (st ? 'Last boot: ' + (STATE_LBL[st.state] || st.state) + (st.det ? ': ' + st.det : '') : '') +
+    $('det-' + f.k).textContent = (st ? 'Last apply: ' + (STATE_LBL[st.state] || st.state) + (st.det ? ': ' + st.det : '') : '') +
       (f.k === 'cpu_cap' ? capNow(st) : f.k === 'gpu_cap' ? gpuCapNow(st) : f.k === 'x_zram' ? zramNow : '');
     var v = String(cfg[f.k]);
     var active = f.type === 'toggle' ? v === '1' : v !== '0';
@@ -699,7 +723,7 @@
     updateDirty();
   }
 
-  var abarT = 0, abarRest = false;
+  var abarT = 0, abarRest = false, applyingNow = false;
   // tap "N unsaved changes": the list before Save
   function reviewChanges() {
     if (!$('dirty').classList.contains('tap')) return;
@@ -729,22 +753,37 @@
   function isDirty() {
     return !!pendingCal || Object.keys(cfg).some(function (k) { return String(cfg[k]) !== String(saved[k]); });
   }
+  // saved keys that differ from the boot snapshot, split into the ones Apply now can do live
+  // and the ones that still need a restart
+  function pendingKeys() {
+    var res = { live: [], boot: [] };
+    if (!Object.keys(last).length) return res;
+    Object.keys(cfg).forEach(function (k) {
+      if (k === 'cfg_ver' || last[k] === undefined || String(cfg[k]) === String(last[k])) return;
+      (LIVE_KEYS[k] ? res.live : res.boot).push(k);
+    });
+    return res;
+  }
   function updateDirty() {
     var dirty = isDirty();
-    var pend = !dirty && Object.keys(last).length && Object.keys(cfg).some(function (k) {
-      return last[k] !== undefined && String(cfg[k]) !== String(last[k]);
-    });
+    var pk = pendingKeys();
+    var pend = pk.live.length + pk.boot.length > 0;
     // unsaved changes keep the bar; "saved, restart to apply" shows for 5 s, then the header pill holds it
     var showPend = !dirty && pend && !abarRest;
     if (!dirty && pend && !abarRest && !abarT) abarT = setTimeout(function () { abarT = 0; abarRest = true; updateDirty(); }, 5000);
     if (dirty || !pend) { clearTimeout(abarT); abarT = 0; abarRest = false; }
     $('abar').hidden = loadingCfg || !(dirty || showPend);
     var nch = dirty ? cfgDiff(saved, cfg).length + (pendingCal ? 1 : 0) : 0;
-    $('dirty').textContent = dirty ? (nch ? nch + (nch === 1 ? ' unsaved change' : ' unsaved changes') : 'Unsaved changes') : 'Saved, restart to apply';
+    $('dirty').textContent = dirty ? (nch ? nch + (nch === 1 ? ' unsaved change' : ' unsaved changes') : 'Unsaved changes') :
+      (pk.boot.length && pk.live.length ? 'Saved, restart for some changes' :
+        pk.boot.length ? 'Saved, restart to apply' : 'Saved, ready to apply');
     $('dirty').classList.toggle('tap', dirty && nch > 0);
     if (dirty && nch > 0) { $('dirty').setAttribute('role', 'button'); $('dirty').setAttribute('tabindex', '0'); }
     else { $('dirty').removeAttribute('role'); $('dirty').removeAttribute('tabindex'); }
     $('save').hidden = !dirty;
+    var ab = $('apply');
+    ab.hidden = !HAS_KSU || loadingCfg || !pk.live.length;
+    ab.disabled = applyingNow;
     $('savereboot').textContent = dirty ? 'Save and restart' : 'Restart';
     if (dirty && !loadingCfg) {
       window.addEventListener('beforeunload', beforeLeave);
@@ -1081,7 +1120,7 @@
     kpNote('Settings saved: ' + ch.length + (ch.length === 1 ? ' change' : ' changes'),
       ch.slice(0, 8).join('; ') + (ch.length > 8 ? '; +' + (ch.length - 8) + ' more' : ''), 'settings');
   }
-  function save() {
+  function save(quiet) {
     if (!HAS_KSU) return Promise.resolve(false);
     var lines = buildConfig().replace(/\n$/, '').split('\n').map(function (l) {
       return "'" + l.replace(/'/g, '') + "'";
@@ -1102,7 +1141,7 @@
         kpSaved(before, saved);
         F.forEach(refreshItem);
         ksRender();
-        snack('Saved. Restart to apply');
+        if (!quiet) snack('Saved. Restart to apply');
         if (pendingCal) return writeCal().then(function (ok) { updateDirty(); return ok; });
         updateDirty();
         return true;
@@ -1112,6 +1151,81 @@
       return false;
     });
   }
+
+  // Apply now: save if needed, then re-run only the changed live groups
+  // (common/apply_now.sh). The applied keys also join last_applied.conf, so the bar and the
+  // header pill stop asking for a restart for them; failed or boot-only keys stay pending.
+  function liveParent(k) {
+    for (var i = 0; i < F.length; i++) if (relKeys(F[i]).indexOf(k) >= 0) return F[i].k;
+    return k;
+  }
+  function applyNow() {
+    if (!HAS_KSU || applyingNow) return;
+    var keys = pendingKeys().live.slice();
+    if (!keys.length) { snack('Nothing to apply without a restart', true); return; }
+    applyingNow = true;
+    var btn = $('apply'), oldTxt = btn.textContent || 'Apply now';
+    btn.disabled = true; btn.textContent = 'Applying\u2026';
+    var done = function (msg, sticky) {
+      applyingNow = false;
+      btn.disabled = false; btn.textContent = oldTxt;
+      if (msg) snack(msg, sticky);
+      updateDirty();
+    };
+    var run = function () {
+      var vals = {};
+      keys.forEach(function (k) { vals[k] = cfg[k]; });
+      snack('Applying settings\u2026');
+      exec('sh /data/adb/modules/' + MODID + '/common/apply_now.sh ' + keys.join(' ')).then(function (r) {
+        var sec = sections(r.stdout || '');
+        if (r.errno !== 0 || sec.LIVE === undefined) {
+          var why = String(r.stderr || '').trim().split('\n').pop();
+          done('Apply failed' + (why ? ': ' + why : ' (error ' + r.errno + ')') + '. Your saved settings are kept.', true);
+          return;
+        }
+        kpMaps();
+        var liveSt = {}, raw = parseKV(sec.LIVE);
+        Object.keys(raw).forEach(function (k) {
+          var v = raw[k], i = v.indexOf('|');
+          liveSt[k] = { state: i < 0 ? v : v.slice(0, i), det: i < 0 ? '' : v.slice(i + 1) };
+          status[k] = liveSt[k];
+        });
+        var okKeys = [], bad = {};
+        keys.forEach(function (k) {
+          var pk = liveParent(k), st = liveSt[pk];
+          if (st && st.state !== 'failed') okKeys.push(k);
+          else bad[pk] = 1;
+        });
+        var badNames = Object.keys(bad).map(function (k) { return FK[k] ? FK[k].t : k; });
+        var finish = function (remembered) {
+          if (remembered) {
+            okKeys.forEach(function (k) { last[k] = vals[k]; });
+            kpNote('Settings applied now', badNames.length ? 'still needs a restart: ' + badNames.join(', ') : 'without a restart', 'settings');
+          }
+          F.forEach(refreshItem);
+          ksRender();
+          if (!remembered) done('Applied, but the result could not be remembered. Press Apply now again.', true);
+          else if (badNames.length) done('Applied without a restart except: ' + badNames.join(', ') + '. Those still need a restart.', true);
+          else done('Applied now' + (pendingKeys().boot.length ? '. Some changes still need a restart' : ''), false);
+        };
+        if (!okKeys.length) {
+          F.forEach(refreshItem);
+          ksRender();
+          done('Nothing could be applied now. Those settings still need a restart.', true);
+          return;
+        }
+        var cmd = 'D=' + DATA + '; L=$D/last_applied.conf; C=$D/config.conf; T=$D/.last.tmp; : > "$T"; ' +
+          "grep -vE '^(" + okKeys.join('|') + ")=' \"$L\" 2>/dev/null >> \"$T\"; " +
+          'for k in ' + okKeys.join(' ') + '; do v=$(sed -n "s/^$k=//p" "$C" | tail -n 1); printf \'%s=%s\\n\' "$k" "$v" >> "$T"; done; ' +
+          'mv -f "$T" "$L" && chmod 644 "$L" && echo LASTOK';
+        exec(cmd).then(function (rr) { finish(rr.errno === 0 && /LASTOK/.test(rr.stdout || '')); });
+      });
+    };
+    if (isDirty()) {
+      save(true).then(function (ok) { if (ok) run(); else done(null, false); });
+    } else run();
+  }
+  $('apply').onclick = function () { applyNow(); };
 
   function reboot() { exec('sync; svc power reboot || reboot'); }
 
@@ -3124,11 +3238,12 @@
     var cls = 'idle', txt = 'Not applied yet';
     var c = { failed: 0, total: 0 };
     Object.keys(status).forEach(function (k) { c.total++; if (status[k].state === 'failed') c.failed++; });
-    var pend = isDirty() || (Object.keys(last).length && Object.keys(cfg).some(function (k) {
-      return last[k] !== undefined && String(cfg[k]) !== String(last[k]);
-    }));
+    var pk = pendingKeys();
+    var pend = isDirty() || pk.live.length + pk.boot.length > 0;
     if (!HAS_KSU) { cls = 'idle'; txt = 'Preview'; }
-    else if (pend) { cls = 'warn'; txt = 'Restart to apply'; }
+    else if (isDirty()) { cls = 'warn'; txt = 'Unsaved changes'; }
+    else if (pk.boot.length) { cls = 'warn'; txt = 'Restart to apply'; }
+    else if (pk.live.length) { cls = 'warn'; txt = 'Ready to apply'; }
     else if (c.total && c.failed) { cls = 'bad'; txt = c.failed + ' failed'; }
     else if (c.total) { cls = 'ok'; txt = 'Active'; }
     el.className = 'state ' + cls;
