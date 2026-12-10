@@ -91,6 +91,11 @@ var HC = window.HC || (window.HC = {});
       ['Block apps from Top battery use', 'Top battery use now offers Block in background and No mobile data in background for the app you tap. Recent activity offers No mobile data in background too.'],
       ['Reset usage counters', 'New button on Home, under Top battery use: it clears the battery usage counters of Android, so you can compare drain from a fresh start.'],
       ['Small fixes', 'Sensors paused for apps during screen-off now skips the pause when the call or audio check cannot be read. The texts of Fewer background jobs and Reduce leftover kernel logging are clearer.']
+    ],
+    '2.6.0': [
+      ['Apply now', 'New button in the bottom bar. Settings that can change live are applied right away, without a reboot: CPU/GPU caps, refresh rate, Heat guard, charging, the keepers and app lists. Turning a cap off restores the stock limits first.'],
+      ['Extra logging props off', 'This feature now also clears MIUI/HyperOS log levels and debug switches, vendor kernel, RIL and modem logging, traced perf, StrictMode and ANR reporting.'],
+      ['Small fixes', 'Adaptive refresh rate no longer drops to an auto 30 Hz idle rate that could blank the screen, the bottom bar text no longer collides with Save, and the Apply now texts are translated in every language.']
     ]
   };
 })();

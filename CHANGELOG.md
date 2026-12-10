@@ -1,6 +1,14 @@
 # Changelog
 
-> Current build: **v2.5.9 (259)**.
+> Current build: **v2.6.0 (260)**.
+
+## v2.6.0 (260)
+
+- New: Apply now in the bottom bar applies the settings that can change live, without a reboot: CPU/GPU caps, refresh rate, Heat guard, Cooler charging and Bypass Charging, the screen-off and battery keepers, app lists and buckets, Doze and the other ROM settings. Turning a cap off puts the stock limits back first. Settings that only apply at boot still say "Restart to apply".
+- New: Extra logging props off clears more switches: MIUI/HyperOS log levels and debug toggles, vendor kernel/RIL/modem logging, traced perf, StrictMode and ANR reporting.
+- Changed: The Apply now texts are translated in every WebUI language.
+- Fixed: Adaptive refresh rate no longer drops to an auto 30 Hz idle rate, which blanked the screen on some panels.
+- Fixed: The unsaved-changes text in the bottom bar no longer collides with the Save button.
 
 ## v2.5.9 (259)
 
