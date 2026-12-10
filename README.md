@@ -134,9 +134,9 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 - `sh /data/adb/hypercool/restore.sh --all` puts every system change back by hand
 
 ## Credits
-- Frosty by Drsexo (GPL-3.0): source of the GMS component list and some of the log cleanup commands
+- Frosty by Drsexo (GPL-3.0): GMS component list and log cleanup commands
 - Power Saver Pro by @ShastikXD & @TempMeow (some code by @kveld9)
-- Hyper Optimize by Tatsh
+- Hyper Optimize by Tatsh: kernel and Xiaomi quiet-down lists
 - Xtreme Battery Saver (DethByte64), Universal GMS Doze, sysconfig-patcher
 - WebUI Mono theme: design inspired by Duck ToolBox by Eltavine (MIT)
 - WebUI reference: Specter by @dpejoh1
