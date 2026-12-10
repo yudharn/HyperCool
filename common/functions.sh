@@ -2061,6 +2061,9 @@ hc_rr_early() {
   _eh=$(echo "$_st" | sed -n 's/.* hold=\([0-9]*\)s.*/\1/p')
   _em=$(echo "$_st" | sed -n 's/.* miui=\([01]\).*/\1/p')
   case "$_ea$_ei$_eh$_em" in ''|*[!0-9]*) return 0 ;; esac
+  # 30 Hz idle blanks some panels (POCO X6 Pro): a state from a build before this fix must not bring
+  # it back before the boot apply. An explicit 30 in the settings is still kept.
+  if [ "$_ei" = 30 ] && [ "$(cfg rr_idle 0)" = 0 ]; then _ei=60; fi
   [ -n "$_ea" ] && [ -n "$_ei" ] && [ -n "$_eh" ] && [ -n "$_em" ] && [ "$_ei" -lt "$_ea" ] || return 0
   command -v getevent >/dev/null 2>&1 && command -v mkfifo >/dev/null 2>&1 || return 0
   nohup sh "$MODDIR/common/rr_watch.sh" "$_ea" "$_ei" "$_eh" "$_em" 0 adapt >/dev/null 2>&1 &
@@ -2085,12 +2088,25 @@ f_rr_adapt() {
   if [ -n "$_ml" ]; then
     _max_mode=${_ml##* }; _min_mode=${_ml%% *}
     [ "$_mx" = 0 ] && _mx=$_max_mode
-    [ "$_mn" = 0 ] && _mn=$_min_mode
+    if [ "$_mn" = 0 ]; then
+      # Auto idle: the panel minimum, except a 30 Hz minimum. Forcing the panel to 30 Hz blanks the
+      # screen on some phones (POCO X6 Pro and other panels with a 30 Hz mode), so take the next
+      # panel mode up; 30 Hz stays available as an explicit choice.
+      if [ "$_min_mode" = 30 ]; then
+        _mn=$_min_mode
+        # shellcheck disable=SC2086
+        for _m in $_ml; do
+          [ "$_m" -gt 30 ] && { _mn=$_m; break; }
+        done
+      else
+        _mn=$_min_mode
+      fi
+    fi
     # shellcheck disable=SC2086
     _mx=$(hc_near "$_mx" $_ml); _mn=$(hc_near "$_mn" $_ml)
   else
     [ "$_mx" = 0 ] && _mx=90
-    [ "$_mn" = 0 ] && _mn=30
+    [ "$_mn" = 0 ] && _mn=60
   fi
   if [ "$_mn" -ge "$_mx" ]; then
     restore_feature rr_adapt
