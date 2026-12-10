@@ -308,11 +308,34 @@ CMN=""; CMT=""; CMO=""
 case "$CMN" in /sys/*) CMN=$HC_SYS${CMN#/sys} ;; esac
 case "$CMT" in ''|*[!0-9]*) CMN="" ;; esac
 [ -n "$CMN" ] && [ -e "$CMN" ] || { CMN=""; CMT=""; }
+# CCG: the limit is held now (1) or let go while the battery is cool (0), see charge_cool_temp; empty until
+# the first reading, which decides by the temperature itself (held only from charge_cool_temp up)
+CCG=""
 cc_tick() {
   [ -n "$CMN" ] && [ ! -s "$HC_DATA/charge_cool.ma" ] && { CMN=""; CMT=""; }
   [ -n "$CCL$CMN" ] || return 0
   plugged || return 0
   cal && return 0
+  # Only when warm (charge_cool_temp, C; 0 = always): the limit is held from that temperature up and let go
+  # 2 C under it, so charging slows down first and the pause only comes if it keeps heating. Only a value
+  # this keeper wrote is taken back (a stricter one from the thermal service stays); an unreadable
+  # temperature leaves the limit held. Read live from the config, like the other keepers do
+  _cct=$(sed -n 's/^charge_cool_temp=//p' "$HC_DATA/config.conf" 2>/dev/null | tail -n 1 | tr -d '\r')
+  case "$_cct" in ''|*[!0-9]*) _cct=0 ;; esac
+  if [ "$_cct" -gt 0 ]; then
+    _cct=$((_cct * 10)); _ct=$(temp) || _ct=""
+    if [ -n "$_ct" ]; then
+      if [ "$_ct" -ge "$_cct" ]; then CCG=1; elif [ "$_ct" -le $((_cct - 20)) ] || [ -z "$CCG" ]; then CCG=0; fi
+    fi
+    CCG=${CCG:-1}
+    if [ "$CCG" = 0 ]; then
+      if [ -n "$CMN" ] && [ -n "$CMO" ] && ! { [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CMN" ]; } && [ "$(rd "$CMN")" = "$CMT" ]; then wr "$CMN" "$CMO"; fi
+      if [ -n "$CCL" ] && ! { [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CCN" ]; } && [ "$(rd "$CCN")" = "$CCL" ]; then wr "$CCN" 0; fi
+      return 0
+    fi
+  else
+    CCG=1
+  fi
   if [ -n "$CMN" ] && ! { [ "$PAUSED" = 1 ] && [ "$PNODE" = "$CMN" ]; }; then
     _cv=$(rd "$CMN"); case "$_cv" in ''|*[!0-9]*) ;; *) [ "$_cv" -gt "$CMT" ] && wr "$CMN" "$CMT" ;; esac
   fi

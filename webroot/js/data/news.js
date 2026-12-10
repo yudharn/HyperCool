@@ -84,6 +84,13 @@ var HC = window.HC || (window.HC = {});
       ['No mobile data in background', 'New in Protected apps, off by default. Apps you pick cannot use mobile data while they are in the background. An app you open uses data as usual, and Wi-Fi is not affected.'],
       ['Cooler charging on more phones', 'Older Snapdragon phones now use their own thermal levels. Phones without charger levels get the mA value as their charging current limit, which comes back to stock on Revert.'],
       ['More bypass switches', 'Bypass Charging also tries the charging switches of Google Pixel, wireless charging and more kernels, and the thermal levels of older Snapdragon phones as a current limit.']
+    ],
+    '2.5.9': [
+      ['Smarter defaults', 'Fewer background jobs (Strong), Aggressive Doze (Maximum) and Adaptive refresh rate are on by default. An update turns them on if they still had the old default.'],
+      ['Cooler charging only when warm', 'New option in Cooler charging: hold the current limit only from a temperature you pick, so charging slows down before Bypass Charging pauses it.'],
+      ['Block apps from Top battery use', 'Top battery use now offers Block in background and No mobile data in background for the app you tap. Recent activity offers No mobile data in background too.'],
+      ['Reset usage counters', 'New button on Home, under Top battery use: it clears the battery usage counters of Android, so you can compare drain from a fresh start.'],
+      ['Small fixes', 'Sensors paused for apps during screen-off now skips the pause when the call or audio check cannot be read. The texts of Fewer background jobs and Reduce leftover kernel logging are clearer.']
     ]
   };
 })();

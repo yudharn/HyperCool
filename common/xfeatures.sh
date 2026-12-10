@@ -653,7 +653,7 @@ f_x_job_limit() {
     *) st x_job_limit skipped "unknown level $_jl"; return ;;
   esac
   cnt_reset
-  # Android 14+: jobs that allow it (flexible constraints) wait for charging and a battery that is not
+  # Android 14+: jobs that allow it (flexible constraints) prefer charging and a battery that is not
   # low, within the window the app gave them, so more work runs on the charger. Lives in
   # JobScheduler memory only: a reboot clears it, and turning the option off resets it.
   _jf=""
@@ -662,12 +662,12 @@ f_x_job_limit() {
     case "$_jfo" in *rror*|*nknown*|*nvalid*|*nsupported*|*xception*)
       _jfo=$(cmd jobscheduler enable-flex-policy --option charging </dev/null 2>&1) ;; esac
     case "$_jfo" in *rror*|*nknown*|*nvalid*|*nsupported*|*xception*) log "  x_job_limit: flex policy not taken: $_jfo" ;;
-      *) _jf=", flexible jobs wait for charging"; echo 1 > "$HC_DATA/.job_flex" ;; esac
+      *) _jf=", flexible jobs prefer charging"; echo 1 > "$HC_DATA/.job_flex" ;; esac
   elif [ -f "$HC_DATA/.job_flex" ]; then
     cmd jobscheduler reset-flex-policy </dev/null >/dev/null 2>&1; rm -f "$HC_DATA/.job_flex"
   fi
   _cur=$(hc_js_read)
-  [ -n "$_cur" ] || { if [ -n "$_jf" ]; then fin x_job_limit "flexible jobs wait for charging (this Android does not list the batching settings)"; else st x_job_limit skipped "this Android does not list the JobScheduler batching settings"; fi; return; }
+  [ -n "$_cur" ] || { if [ -n "$_jf" ]; then fin x_job_limit "flexible jobs prefer charging (this Android does not list the batching settings)"; else st x_job_limit skipped "this Android does not list the JobScheduler batching settings"; fi; return; }
   _want=""
   for _k in $HC_JS_KEYS; do
     echo "$_cur" | grep -q "^$_k=" || continue
@@ -686,13 +686,21 @@ f_x_job_limit() {
   while [ "$_t" -lt 6 ]; do
     sleep 1
     _now=$(hc_js_read)
-    _got=0; _bad=""
+    _got=0; _bad=""; _cap=""
     for _w in $_want; do
       if echo "$_now" | grep -qx "$_w"; then
         _got=$((_got + 1))
-      else
-        _bad="$_bad ${_w%%=*}"
+        continue
       fi
+      # newer Android caps the batch sizes (Android 15 on marble reads back 5 for 8 or 12): a count that
+      # took the new setting but was held at Android's own maximum is not a failure
+      _wk=${_w%%=*}; _nv=$(echo "$_now" | sed -n "s/^$_wk=//p"); _ov=$(echo "$_cur" | sed -n "s/^$_wk=//p")
+      case "$_wk" in min_ready_*)
+        if [ -n "$_nv" ] && [ -n "$_ov" ] && [ "$_nv" -ge "$_ov" ] && [ "$_nv" -lt "${_w#*=}" ]; then
+          _got=$((_got + 1)); _cap="$_cap $_wk=$_nv"; continue
+        fi ;;
+      esac
+      _bad="$_bad $_wk"
     done
     [ "$_need" -gt 0 ] && [ "$_got" -ge "$_need" ] && break
     _t=$((_t + 1))
@@ -700,7 +708,7 @@ f_x_job_limit() {
   if [ "$_got" -eq 0 ]; then
     restore_feature x_job_limit
     log "  x_job_limit: JobScheduler did not take any value, put back"
-    if [ -n "$_jf" ]; then st x_job_limit partial "flexible jobs wait for charging; the batching values were not taken (put back to stock)"
+    if [ -n "$_jf" ]; then st x_job_limit partial "flexible jobs prefer charging; the batching values were not taken (put back to stock)"
     else st x_job_limit skipped "JobScheduler did not take the values (put back to stock)"; fi
     return
   fi
@@ -709,7 +717,8 @@ f_x_job_limit() {
     st x_job_limit partial "$_got/$_need JobScheduler settings applied ($_jname$_jf); the rest stayed unchanged"
     return
   fi
-  fin x_job_limit "background jobs batched ($_jname$_jf)"
+  [ -n "$_cap" ] && log "  x_job_limit: batch size held at Android's own maximum:$_cap"
+  fin x_job_limit "background jobs batched ($_jname$_jf${_cap:+; batch size at the Android maximum ${_cap##*=}})"
 }
 
 # x_eas - make sure the Energy Aware Scheduler is on (some ROMs/kernels switch it off)

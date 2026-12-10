@@ -44,6 +44,9 @@ if [ -f "$HC_DATA/safe_mode" ]; then
   rm -f "$HC_DATA/safe_mode"
 fi
 
+# Adaptive refresh rate from the first seconds, not only after the apply delay
+hc_rr_early
+
 # zram right after boot, before apps fill it (it must be emptied to be rebuilt)
 HC_ZRAM_DONE=0
 if on x_zram; then
@@ -231,7 +234,7 @@ hc_write_protected
 # Battery Saver and low-battery changes of the last boot, before the keepers start
 hc_saver_boot
 
-# ---------- screen-off profile keeper (after everything else, so it saves the final values) ----------
+# ---------- screen-off keeper (after everything else, so it saves the final values) ----------
 f_soff_prof
 
 # ---------- heat guard keeper ----------
@@ -279,7 +282,7 @@ fi
 
 _hgst=$(sed -n 's/^heat_guard=//p' "$HC_STATUS" 2>/dev/null | tail -n 1)
 case "$_hgst" in applied*|partial*) _hgrun=", heat guard running" ;; *) _hgrun="" ;; esac
-_desc="Heat and battery fix for Android - $(hc_soc_label) (one-shot at boot${_hgrun}$(hc_bat_pid >/dev/null && echo ", battery keeper running")$({ on soff_prof || on wifi_keep || on x_compact || on soff_radio || on soff_data || on nr_off || on drain_alert || on hibernate || on f2fs_gc || on x_dexopt_auto || on soff_sensors; } && echo ", screen-off keeper running")). Last boot: $_a applied, $_p partial, $_s unsupported, $_f failed, $_o off. Configure in WebUI. Telegram Channel: @ModuleArchives."
+_desc="Heat and battery fix for Android - $(hc_soc_label) (one-shot at boot${_hgrun}$(hc_bat_pid >/dev/null && echo ", battery keeper running")$({ on wifi_keep || on x_compact || on soff_radio || on soff_data || on nr_off || on drain_alert || on hibernate || on f2fs_gc || on x_dexopt_auto || on soff_sensors; } && echo ", screen-off keeper running")). Last boot: $_a applied, $_p partial, $_s unsupported, $_f failed, $_o off. Configure in WebUI. Telegram Channel: @ModuleArchives."
 sed -i "s#^description=.*#description=$_desc#" "$MODDIR/module.prop"
 
 # ---------- boot notification ----------

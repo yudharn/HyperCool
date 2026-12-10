@@ -11,12 +11,12 @@
 hc_migrate_config() {
   _f=$1
   [ -f "$_f" ] || return 0
-  # config version: 6 or newer is already current, so an update never migrates twice
+  # config version: 7 or newer is already current, so an update never migrates twice
   # and a downgrade of a newer module does not rewrite the config backwards
   _cv=$(sed -n 's/^cfg_ver=//p' "$_f" | tail -n 1 | tr -d '\r')
   case "$_cv" in
     ''|*[!0-9]*) _cv=0 ;;
-    *) [ "$_cv" -ge 6 ] && return 1 ;;
+    *) [ "$_cv" -ge 7 ] && return 1 ;;
   esac
   _hc_mv() { # <key> <old default> <new default>
     _cur=$(sed -n "s/^$1=//p" "$_f" | tail -n 1 | tr -d '\r')
@@ -30,7 +30,6 @@ hc_migrate_config() {
   _hc_mv walt_hispeed_load 95 99
   _hc_mv walt_up_rate 1000 5000
   _hc_mv bg_uclamp 30 25
-  _hc_mv soff_cpu 60 30
   _hc_mv soff_radio_min 15 5
   _hc_mv soff_data_min 10 5
   _hc_mv vm_writeback 3000 6000
@@ -66,14 +65,21 @@ hc_migrate_config() {
   fi
   # v2.5.7 (cfg_ver 6): Background apps on little cores and Scheduler and governor tuning are on by default;
   # a switch that still holds the old default (off) moves to on
+  if [ "$_cv" -lt 6 ]; then
   _hc_mv bg_cpuset 0 1
   _hc_mv x_sched 0 1
+  fi
+  # v2.5.9 (cfg_ver 7): Fewer background jobs on Strong, Aggressive Doze on Maximum and Adaptive refresh rate
+  # on by default; a value that still holds the old default moves to the new one
+  _hc_mv x_job_limit 0 2
+  _hc_mv doze_aggr 2 3
+  _hc_mv rr_adapt 0 1
   # never append to a last line without a newline: cfg_ver would join that value
   [ -s "$_f" ] && [ -n "$(tail -c1 "$_f")" ] && echo >> "$_f"
   if grep -q '^cfg_ver=' "$_f"; then
-    sed -i 's/^cfg_ver=.*/cfg_ver=6/' "$_f"
+    sed -i 's/^cfg_ver=.*/cfg_ver=7/' "$_f"
   else
-    echo 'cfg_ver=6' >> "$_f"
+    echo 'cfg_ver=7' >> "$_f"
   fi
   return 0
 }

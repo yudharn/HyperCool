@@ -795,7 +795,13 @@ f_charge_cool() {
   fi
   echo "$_lv" > "$HC_DATA/charge_cool.level"
   echo "$_n" > "$HC_DATA/charge_cool.node"
-  fin charge_cool "thermal level $_lv/$_mx ($_nn)${_lua:+ = $((_lua / 1000)) mA} ($_how), held by the battery keeper while charging; the thermal service may set a stricter level when hot"
+  fin charge_cool "thermal level $_lv/$_mx ($_nn)${_lua:+ = $((_lua / 1000)) mA} ($_how), held by the battery keeper while charging$(hc_cc_when); the thermal service may set a stricter level when hot"
+}
+# " from N C" when Cooler charging holds its limit only while the battery is warm (charge_cool_temp)
+hc_cc_when() {
+  _w=$(num charge_cool_temp 0)
+  [ "$_w" -gt 0 ] && echo " from $_w C (let go at $((_w - 2)) C)"
+  return 0
 }
 # hc_cc_ma <mA>: no charger level node: the charge current limit itself (mA or uA, as the node reads),
 # only ever lowered (a stock limit already under it stays). node|original|target goes to charge_cool.ma
@@ -822,7 +828,7 @@ hc_cc_ma() {
     case "$_rb" in ''|*[!0-9]*) _rb=$_o ;; esac
     if [ "$_rb" -lt "$_o" ] && [ "$_rb" -le $((_t + _t / 20)) ]; then
       echo "$_c|$_o|$_rb" > "$HC_DATA/charge_cool.ma"
-      fin charge_cool "charge current limit $((_rb / _u)) mA on $_cn (was $((_o / _u)) mA; this kernel has no charger levels), held by the battery keeper while charging"
+      fin charge_cool "charge current limit $((_rb / _u)) mA on $_cn (was $((_o / _u)) mA; this kernel has no charger levels), held by the battery keeper while charging$(hc_cc_when)"
       return
     fi
     { echo "$_o" > "$_c"; } 2>/dev/null
@@ -841,7 +847,7 @@ hc_wl_release() {
     restore_feature "$1" "$2"
   fi
 }
-# Adaptive screen-off power profile: a small keeper lowers the big-core and GPU limits and the
+# Screen-off keeper: one small keeper serves the screen-off features (soff_watch.sh)
 hc_soff_pid() {
   _sp=$(cat "$HC_DATA/soff_watch.pid" 2>/dev/null)
   case "$_sp" in ''|*[!0-9]*) return 1 ;; esac
@@ -878,9 +884,9 @@ f_soff_prof() {
   [ -f "$MODDIR/common/radio.sh" ] && . "$MODDIR/common/radio.sh" && { radio_restore; data_restore; }
   # gc_urgent / wake lock left by a GC run that was cut by a reboot or a killed keeper
   [ -f "$MODDIR/common/f2gc.sh" ] && . "$MODDIR/common/f2gc.sh" && gcf_restore restart
-  # one keeper serves the power profile (soff_prof), Wi-Fi keep (wifi_keep), app compaction (x_compact)
+  # one keeper serves Wi-Fi keep (wifi_keep), app compaction (x_compact)
   # Location / Bluetooth off (soff_radio) and mobile data / NFC off (soff_data)
-  _prof=0; on soff_prof && _prof=1
+  _prof=0
   _wfk=0; on wifi_keep && _wfk=1
   _cmp=0; on x_compact && _cmp=1
   _rad=0; on soff_radio && _rad=1
@@ -901,7 +907,6 @@ f_soff_prof() {
   for _p in $(grep "^soff_prof|wl|" "$HC_ROMBAK" 2>/dev/null | cut -d'|' -f4); do hc_wl_release soff_prof "$_p"; done
   rm -f "$HC_DATA/soff_watch.state" "$HC_DATA/compact.state"
   [ "$_gcf" = 0 ] && rm -f "$HC_DATA/f2fs_gc.state"
-  [ "$_prof" = 0 ] && st soff_prof off
   [ "$_wfk" = 0 ] && st wifi_keep off
   [ "$_cmp" = 0 ] && st x_compact off
   [ "$_rad" = 0 ] && st soff_radio off
@@ -923,22 +928,6 @@ f_soff_prof() {
   fi
   [ "$_prof" = 0 ] && [ "$_wfk" = 0 ] && [ "$_cmp" = 0 ] && [ "$_rad" = 0 ] && [ "$_gcf" = 0 ] && [ "$_dxf" = 0 ] && [ "$_dra" = 0 ] && [ "$_hib" = 0 ] && [ "$_dat" = 0 ] && [ "$_nrs" = 0 ] && [ "$_wlh" = 0 ] && [ "$_alh" = 0 ] && [ "$_sns" = 0 ] && return
   _sc=30; _sg=1; _sb=1; _st=0; _cc=0
-  if [ "$_prof" = 1 ]; then
-    _sc=$(rng soff_cpu 30 30 90); [ "$_sc" = 0 ] && _sc=30
-    _sg=$(cfg soff_gpu 1); _sb=$(cfg soff_boost 1)
-    # Big-core cap % (same rules as f_cpu_cap): the keeper puts the CPU limit back to it, never to a
-    # value read while thermal limits were active
-    _cc=$(num cpu_cap 0)
-    case "$_cc" in 1) _cc=95 ;; 2) _cc=88 ;; 3) _cc=80 ;; esac
-    [ "$_cc" != 0 ] && [ "$_cc" -lt 40 ] && _cc=40
-    [ "$_cc" -ge 100 ] && _cc=0
-    _st=0; on input_boost_off || _st=$_sb
-    if ! ls -d /sys/devices/system/cpu/cpufreq/policy* >/dev/null 2>&1; then
-      st soff_prof skipped "no cpufreq policies"
-      _prof=0
-      [ "$_wfk" = 0 ] && [ "$_cmp" = 0 ] && [ "$_rad" = 0 ] && [ "$_gcf" = 0 ] && [ "$_dxf" = 0 ] && [ "$_dra" = 0 ] && [ "$_hib" = 0 ] && [ "$_dat" = 0 ] && [ "$_nrs" = 0 ] && [ "$_wlh" = 0 ] && [ "$_alh" = 0 ] && [ "$_sns" = 0 ] && return
-    fi
-  fi
   if [ "$_wfk" = 1 ]; then
     command -v svc >/dev/null 2>&1 && command -v cmd >/dev/null 2>&1 || {
       st wifi_keep skipped "no svc/cmd command on this Android"
@@ -1010,24 +999,20 @@ f_soff_prof() {
   _i=0
   while [ "$_i" -lt 5 ] && ! hc_soff_pid >/dev/null; do sleep 1; _i=$((_i + 1)); done
   if _sp=$(hc_soff_pid); then
-    if [ "$_prof" = 1 ]; then
-      _w="big cores ${_sc}%$([ "$_sg" = 1 ] && echo ", GPU lowest")$([ "$_sb" = 1 ] && echo ", boosts off") while the screen is off, rechecked every 60 s"
-      st soff_prof applied "$_w (keeper pid $_sp, screen via screen events, fallback ${_bl:-dumpsys power})"
-    fi
-    [ "$_wfk" = 1 ] && st wifi_keep applied "Wi-Fi turned back on when the ROM switches it off while the screen is off, seen at once through Wi-Fi link events, timer every 60 s (keeper pid $_sp, shared with the screen-off profile; Wi-Fi you switch off yourself stays off)"
+    [ "$_wfk" = 1 ] && st wifi_keep applied "Wi-Fi turned back on when the ROM switches it off while the screen is off, seen at once through Wi-Fi link events, timer every 60 s (keeper pid $_sp, shared with the other screen-off features; Wi-Fi you switch off yourself stays off)"
     if [ "$_dat" = 1 ]; then
       _dwh="mobile data and NFC"; [ "$_dnfc" = 0 ] && _dwh="mobile data"; [ "$_dmob" = 0 ] && _dwh="NFC"
-      st soff_data applied "$_dwh switched off after ${_dmin} min of screen-off and back on when the screen turns on; mobile data waits during calls, audio and tethering (keeper pid $_sp, shared with the screen-off profile)"
+      st soff_data applied "$_dwh switched off after ${_dmin} min of screen-off and back on when the screen turns on; mobile data waits during calls, audio and tethering (keeper pid $_sp, shared with the other screen-off features)"
     fi
-    [ "$_rad" = 1 ] && st soff_radio applied "Location$([ "$_rbt" = 1 ] && echo " and Bluetooth") switched off after ${_rmin} min of screen-off and back on when the screen turns on; if a switch is still on, it is retried every 5 min (keeper pid $_sp, shared with the screen-off profile)"
+    [ "$_rad" = 1 ] && st soff_radio applied "Location$([ "$_rbt" = 1 ] && echo " and Bluetooth") switched off after ${_rmin} min of screen-off and back on when the screen turns on; if a switch is still on, it is retried every 5 min (keeper pid $_sp, shared with the other screen-off features)"
     if [ "$_gcf" = 1 ]; then
       _gw="F2FS garbage collection (gc_urgent, up to 7 min) when the screen was off 10 min, once a week, when unusable space is at least ${_gcb} GB; no charger needed (30% battery when not charging); battery under $((_gcm - 5)) C to start, stops at ${_gcm} C, under 20% battery or when the screen turns on"
-      st f2fs_gc applied "$_gw$([ "$_gct" = 1 ] && echo ", fstrim at most weekly") (keeper pid $_sp, shared with the screen-off profile)"
+      st f2fs_gc applied "$_gw$([ "$_gct" = 1 ] && echo ", fstrim at most weekly") (keeper pid $_sp, shared with the other screen-off features)"
     fi
-    [ "$_dxf" = 1 ] && st x_dexopt_auto applied "apps optimized (dex2oat $_dxm, 1 at a time, no force recompile) when the screen was off 10 min, once a week; battery under 40 C to start, stops at 45 C, under 15% battery or when the screen turns on; charger not needed, but without one the battery must be at least 40% (keeper pid $_sp, shared with the screen-off profile)"
+    [ "$_dxf" = 1 ] && st x_dexopt_auto applied "apps optimized (dex2oat $_dxm, 1 at a time, no force recompile) when the screen was off 10 min, once a week; battery under 40 C to start, stops at 45 C, under 15% battery or when the screen turns on; charger not needed, but without one the battery must be at least 40% (keeper pid $_sp, shared with the other screen-off features)"
     if [ "$_hib" = 1 ]; then
       _hbm=stopped; [ "$(cfg hibernate_mode stop)" = kill ] && _hbm="background processes closed"
-      st hibernate applied "apps running in the background (user apps and preinstalled apps with a launcher icon) $_hbm $(cfg hibernate_min 5) min after the screen goes off, once per screen-off, not while charging; Protected apps, default and bound apps, alarm clocks and apps still in use are skipped (keeper pid $_sp, shared with the screen-off profile)"
+      st hibernate applied "apps running in the background (user apps and preinstalled apps with a launcher icon) $_hbm $(cfg hibernate_min 5) min after the screen goes off, once per screen-off, not while charging; Protected apps, default and bound apps, alarm clocks and apps still in use are skipped (keeper pid $_sp, shared with the other screen-off features)"
     fi
     [ "$_wlh" = 1 ] && st wl_hunt applied "after $(cfg wl_hunt_min 10) min of screen-off (on battery), an app holding a wake lock for that long loses it until the screen turns on; music, calls, protected, default and bound apps never (keeper pid $_sp, checks at most every 10 min while the phone is awake anyway)"
     [ "$_sns" = 1 ] && st soff_sensors applied "after ${_snm} min of screen-off, user apps that still listen to sensors (step, motion, light...) get no sensor events until the screen turns on; calls, audio, foreground services and Protected apps never (keeper pid $_sp, one look per screen-off period)"
@@ -1036,11 +1021,10 @@ f_soff_prof() {
       _drw="drain of each screen-off period of 30 min or more (not charging) in Recent activity"
       [ "$(cfg drain_alert_notify 1)" = 0 ] || _drw="$_drw, notification at $(cfg drain_alert_rate 1.5)%/h or more (1 h or more, 2% or more lost)"
       [ "$(cfg drain_cause 1)" = 0 ] || _drw="$_drw; user app with $(cfg drain_cause_min 10) min or more of wake locks named when the drain was 1%/h or more (battery stats read at screen-off and, then, at screen-on)"
-      st drain_alert applied "$_drw (keeper pid $_sp, shared with the screen-off profile)"
+      st drain_alert applied "$_drw (keeper pid $_sp, shared with the other screen-off features)"
     fi
-    [ "$_cmp" = 1 ] && st x_compact applied "background apps compacted 90 s after the screen goes off when free RAM is under 30% (keeper pid $_sp, shared with the screen-off profile, at most every 20 min)"
+    [ "$_cmp" = 1 ] && st x_compact applied "background apps compacted 90 s after the screen goes off when free RAM is under 30% (keeper pid $_sp, shared with the other screen-off features, at most every 20 min)"
   else
-    [ "$_prof" = 1 ] && st soff_prof failed "keeper did not start"
     [ "$_wfk" = 1 ] && st wifi_keep failed "keeper did not start"
     [ "$_rad" = 1 ] && st soff_radio failed "keeper did not start"
     [ "$_dat" = 1 ] && st soff_data failed "keeper did not start"
@@ -2062,6 +2046,25 @@ hc_rr_app_prep() {
   # shellcheck disable=SC2086
   [ -n "$_aml" ] && _ah=$(hc_near "$_ah" $_aml)
   echo "$_ah"
+}
+# Adaptive refresh rate right after boot: the keeper is killed at shutdown and leaves the idle rate in the
+# settings, so the screen would stay at the idle rate until the apply (boot + apply delay). Started at
+# boot_completed with the rates of the last boot (rr_watch.state); f_rr_adapt restarts it with the
+# current settings later. Nothing happens without a state of an adaptive keeper from the last boot.
+hc_rr_early() {
+  on rr_adapt || return 0
+  hc_rr_pid >/dev/null && return 0
+  _st=$(cat "$HC_DATA/rr_watch.state" 2>/dev/null)
+  case "$_st" in *mode=adapt*) ;; *) return 0 ;; esac
+  _ea=$(echo "$_st" | sed -n 's/.* active=\([0-9]*\) .*/\1/p')
+  _ei=$(echo "$_st" | sed -n 's/.* idle=\([0-9]*\) .*/\1/p')
+  _eh=$(echo "$_st" | sed -n 's/.* hold=\([0-9]*\)s.*/\1/p')
+  _em=$(echo "$_st" | sed -n 's/.* miui=\([01]\).*/\1/p')
+  case "$_ea$_ei$_eh$_em" in ''|*[!0-9]*) return 0 ;; esac
+  [ -n "$_ea" ] && [ -n "$_ei" ] && [ -n "$_eh" ] && [ -n "$_em" ] && [ "$_ei" -lt "$_ea" ] || return 0
+  command -v getevent >/dev/null 2>&1 && command -v mkfifo >/dev/null 2>&1 || return 0
+  nohup sh "$MODDIR/common/rr_watch.sh" "$_ea" "$_ei" "$_eh" "$_em" 0 adapt >/dev/null 2>&1 &
+  log "rr_adapt: keeper started at boot with the last boot's rates ($_ea Hz on touch, $_ei Hz idle)"
 }
 f_rr_adapt() {
   # an old touch-only keeper puts the active rate back when it stops

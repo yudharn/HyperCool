@@ -58,7 +58,7 @@ while :; do
       node)
         num "$_b" || continue
         _cur=$(cat "$_a" 2>/dev/null); num "$_cur" || continue
-        # only a value ABOVE the cap is undone (the screen-off profile lowers it on purpose)
+        # only a value ABOVE the cap is undone (an older screen-off profile lowered it on purpose)
         if [ "$_cur" -gt "$_b" ]; then
           if wr "$_a" "$_b"; then
             [ "$_c" = 1 ] && chmod 0444 "$_a" 2>/dev/null

@@ -310,16 +310,23 @@ case "$SNMIN" in ''|*[!0-9]*) SNMIN=10 ;; esac
 SNDELAY=${HC_SNDELAY:-$((SNMIN * 60))}
 _snnext=0; _sndone=1; _sncnt=0; _snlast=""
 sns_off() {
-  _scs=$(dumpsys telephony.registry </dev/null 2>/dev/null | grep 'mCallState=')
+  # a check that cannot be read (empty dumpsys) means nothing is paused this time, never "no call, no audio"
+  _tr=$(dumpsys telephony.registry </dev/null 2>/dev/null)
+  [ -n "$_tr" ] || return 0
+  _scs=$(printf '%s\n' "$_tr" | grep 'mCallState=')
   [ -n "$_scs" ] && printf '%s\n' "$_scs" | grep -qvE 'mCallState=0([^0-9]|$)' && return 0
   _suids=$(dumpsys sensorservice </dev/null 2>/dev/null | tr -d '\r' | sed -n 's/.*| *uid \([0-9][0-9]*\) *|.*/\1/p' | awk '$1 % 100000 >= 10000' | sort -u)
   [ -n "$_suids" ] || return 0
-  _saud=" $(dumpsys audio </dev/null 2>/dev/null | grep 'state:started' | sed -n 's#.*u/pid:\([0-9]*\)/.*#\1#p' | sort -u | tr '\n' ' ') "
+  _au=$(dumpsys audio </dev/null 2>/dev/null)
+  [ -n "$_au" ] || return 0
+  _saud=" $(printf '%s\n' "$_au" | grep 'state:started' | sed -n 's#.*u/pid:\([0-9]*\)/.*#\1#p' | sort -u | tr '\n' ' ') "
   _spk=$(cmd package list packages -U -3 </dev/null 2>/dev/null | tr -d '\r')
   _sn=0
   for _su in $_suids; do
     case "$_saud" in *" $_su "*) continue ;; esac
-    case "$(cmd activity get-uid-state "$_su" </dev/null 2>/dev/null)" in [0-5]|[0-5]" "*|*FOREGROUND_SERVICE*|*TOP*|*PERSISTENT*) continue ;; esac
+    _sus=$(cmd activity get-uid-state "$_su" </dev/null 2>/dev/null)
+    [ -n "$_sus" ] || continue
+    case "$_sus" in [0-5]|[0-5]" "*|*FOREGROUND_SERVICE*|*TOP*|*PERSISTENT*) continue ;; esac
     _sps=$(printf '%s\n' "$_spk" | sed -n "s/^package:\([A-Za-z0-9._]*\) uid:$_su\$/\1/p")
     [ -n "$_sps" ] || continue
     _sok=1; for _sp in $_sps; do prot "$_sp" && _sok=0; done

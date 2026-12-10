@@ -34,7 +34,7 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 **Heat and charging**
 - Heat guard: lower big-core limit and refresh rate while the battery is hot; can also hold the busiest background apps, stop app optimizing on the charger and turn on Battery Saver with the screen off
 - Bypass Charging when hot, at a level or while gaming (Qualcomm and MediaTek), with more charging switches including Google Pixel and wireless charging
-- Cooler charging with a current limit, also on older Snapdragon thermal levels and phones without charger levels
+- Cooler charging with a current limit, also on older Snapdragon thermal levels and phones without charger levels, and only from a battery temperature you pick
 - Battery temperature warning that names the busiest app
 - Game battery mode: Android Game Mode with your own FPS cap and render resolution
 
@@ -44,7 +44,7 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 - CPU keeper puts the caps back when the ROM undoes them
 
 **Screen off**
-- Adaptive screen-off profile, deep CPU sleep, UFS power saving
+- Deep CPU sleep, UFS power saving
 - Keep Wi-Fi on; Location / Bluetooth, mobile data / NFC and 5G off after a few minutes (back at screen-on)
 - Sensors paused for apps during screen-off
 - Hibernate background apps a few minutes after screen-off (protected, default and in-use apps skipped)
@@ -54,7 +54,7 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 **Apps**
 - Keep important apps alive, restrict other user apps
 - Block apps in the background (exact alarms too, if you want), disable apps, hibernate never-used apps
-- No mobile data in the background for chosen apps (Android's own Background data switch; open apps and Wi-Fi are not affected)
+- No mobile data in the background for chosen apps (Android's own Background data switch; open apps and Wi-Fi are not affected); the same button is offered in Top battery use and Recent activity
 
 **Standby drain**
 - Cached app freezer, aggressive Doze, fewer alarms in Doze, GMS Doze, App Standby, Android's drain monitor, clean the not-optimized list
@@ -71,13 +71,13 @@ Updates show up in the root manager through `update.json`. Changes per version: 
 - Scheduler, I/O and kernel tuning, balanced system defaults, MiGT / Metis / perfmgr off
 - RAM optimizer, multitasking profile, ZRAM size and compression
 - Faster network connections (TCP / BBR, for speed rather than battery)
-- Flexible jobs wait for charging (Android 14+)
+- Flexible jobs prefer to run while charging and on a battery that is not low (Android 14+)
 - Auto app cache clean, fewer background jobs, compact background apps when RAM is low
 
 **Home**
 - Quick presets: Recommended, Max battery, Cool gaming, Custom
 - Recent activity, keeper status, search
-- Battery check, battery history, idle drain, top battery use, wake sources, CPU use now, battery calibration
+- Battery check, battery history, idle drain, top battery use (with Block in background and No mobile data in background), reset battery usage counters, wake sources, CPU use now, battery calibration
 - WebUI in English, Indonesian, Simplified Chinese, Russian, French, Spanish, Polish, Turkish, Vietnamese and Arabic
 - Bug report in one tap
 

@@ -18,7 +18,7 @@ var HC = window.HC || (window.HC = {});
     // System tab
     { id: 'soff', title: 'Screen off', color: 'var(--cool)',
       sub: 'Less drain while the phone lies in your pocket or on the table',
-      keys: ['soff_prof', 'wifi_keep', 'soff_radio', 'soff_data', 'soff_sensors', 'nr_off', 'wl_hunt', 'alarm_hunt'] },
+      keys: ['wifi_keep', 'soff_radio', 'soff_data', 'soff_sensors', 'nr_off', 'wl_hunt', 'alarm_hunt'] },
     { id: 'protect', title: 'Apps', color: '#c79bff',
       sub: 'Keep the apps you need alive, limit or put to sleep the others',
       keys: ['protect_apps', 'app_bucket', 'bg_block', 'bg_data', 'hibernate', 'app_hib', 'app_disable'] },

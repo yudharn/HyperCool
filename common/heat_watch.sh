@@ -237,7 +237,7 @@ hot_leave() {
           # raised meanwhile (ROM, CPU cap keeper, screen-on restore): leave it
           _hs=$((_hs + 1))
         elif [ -s "$HC_DATA/soff_watch.save" ] && grep -q "^$_a|" "$HC_DATA/soff_watch.save" 2>/dev/null; then
-          # the screen is off and the screen-off profile holds this node: it puts its own value back at screen-on
+          # the screen is off and an older screen-off profile holds this node: it puts its own value back at screen-on
           :
         else
           # still what was written, or lower because of a thermal limit: back to the normal cap

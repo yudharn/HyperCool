@@ -6,7 +6,7 @@
 
   var MODID = 'hypercool';
   var DATA = '/data/adb/hypercool';
-  var CFG_VER = '6';
+  var CFG_VER = '7';
   var ENV = 'export PATH=/system/bin:/system/xbin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:$PATH; ';
   var HAS_KSU = (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function');
 
@@ -233,7 +233,7 @@
   }
   var F_ICON = {
     cpu_cap: 'cpu', prime_park: 'park', gpu_cap: 'gpu', gpu_idle: 'power', walt_tune: 'gauge', input_boost_off: 'touch',
-    bg_cpuset: 'layers', blur_off: 'blur', charge_cool: 'bolt', cpu_idle: 'moon', soff_prof: 'moon', wifi_keep: 'signal', soff_radio: 'bed', soff_sensors: 'moon', soff_data: 'dataoff', nr_off: 'signal', wl_hunt: 'lock', alarm_hunt: 'clock', drain_alert: 'bell', hibernate: 'moon', bat_hist: 'chart', temp_warn: 'bell', game_mode: 'game', chg_pause: 'power', bus_cap: 'mem', screen_res: 'monitor', f2fs_gc: 'disk', x_dexopt_auto: 'disk', ufs_pm: 'disk',
+    bg_cpuset: 'layers', blur_off: 'blur', charge_cool: 'bolt', cpu_idle: 'moon', wifi_keep: 'signal', soff_radio: 'bed', soff_sensors: 'moon', soff_data: 'dataoff', nr_off: 'signal', wl_hunt: 'lock', alarm_hunt: 'clock', drain_alert: 'bell', hibernate: 'moon', bat_hist: 'chart', temp_warn: 'bell', game_mode: 'game', chg_pause: 'power', bus_cap: 'mem', screen_res: 'monitor', f2fs_gc: 'disk', x_dexopt_auto: 'disk', ufs_pm: 'disk',
     vm_tune: 'mem', io_tune: 'pulse', debug_off: 'bug', debug_props: 'term', wakelock_block: 'lock', protect_apps: 'shield',
     app_bucket: 'apps', bg_block: 'ban', bg_data: 'dataoff', app_disable: 'warn', app_freezer: 'snow', doze_aggr: 'bed', devcfg_lock: 'sync', gms_doze: 'gms', scan_off: 'wifioff', loc_throttle: 'pulse',
     net_save: 'signal', standby: 'hour', drain_monitor: 'chart', alarm_quota: 'clock', dozewl_clean: 'apps', fastpair_off: 'signal', ble_soff: 'signal', app_hib: 'moon', low_bat: 'saver', night_saver: 'moon', stats_reduce: 'chart', tracking_off: 'eyeoff', debloat: 'trash', joyose_off: 'game', heat_guard: 'warn',
@@ -268,7 +268,7 @@
   var NEW_KEYS = ['wl_hunt', 'alarm_hunt', 'low_bat', 'night_saver', 'app_hib', 'drain_monitor', 'alarm_quota',
     'dozewl_clean', 'fastpair_off', 'ble_soff', 'heat_guard', 'chg_pause', 'ap_lang', 'soff_sensors', 'x_job_limit', 'x_kquiet', 'x_preload', 'bg_data', 'charge_cool'];
   // features changed again later carry their own version (the tag comes back once)
-  var NEW_VER_OF = { chg_pause: '2.5.2', ap_lang: '2.5.5', soff_sensors: '2.5.6', x_job_limit: '2.5.6', x_kquiet: '2.5.6', x_preload: '2.5.8', bg_data: '2.5.8', charge_cool: '2.5.8' };
+  var NEW_VER_OF = { chg_pause: '2.5.2', ap_lang: '2.5.5', soff_sensors: '2.5.6', x_job_limit: '2.5.6', x_kquiet: '2.5.6', x_preload: '2.5.8', bg_data: '2.5.8', charge_cool: '2.5.9' };
   var NEW_LANGS = ['ar'];
   function newVer(k) { return NEW_VER_OF[k] || NEW_VER; }
   var newSeen = {};
@@ -355,7 +355,7 @@
             return;
           }
           html += '<div class="sub-row sub-' + f.k + '"><label>' + esc(x.label) + ' (' + x.min + '–' + x.max +
-            (x.zero ? ', 0 = keep stock' : '') + ', default ' + x.def + ')</label>' +
+            (x.zero ? ', ' + (x.zeroTxt || '0 = keep stock') : '') + ', default ' + x.def + ')</label>' +
             '<div class="num"><input type="number" inputmode="numeric" id="in-' + x.k + '" min="0" max="' + x.max +
             '" aria-label="' + esc(x.label) + '"><span>' + esc(x.unit) + '</span></div></div>';
         });
@@ -1009,8 +1009,8 @@
   /* io */
   var ORDER = [
     ['Heat control (kernel)', ['cpu_cap', 'cpu_cap_lock', 'cpu_cap_little', 'cpu_cap_little_lock', 'prime_park', 'gpu_cap', 'gpu_cap_lock', 'bus_cap', 'bus_cap_lock', 'gpu_idle', 'gpu_idle_timer', 'gpu_idle_low', 'gpu_throttle', 'walt_tune', 'walt_hispeed_load',
-      'walt_up_rate', 'walt_sched_boost_off', 'walt_task_util', 'input_boost_off', 'input_boost_mode', 'bg_cpuset', 'bg_uclamp', 'bg_daemons', 'bg_sys_uclamp', 'bg_sys_latency', 'bg_rel', 'blur_off', 'heat_guard', 'heat_guard_temp', 'heat_guard_cpu', 'heat_guard_rr', 'heat_guard_bg', 'heat_guard_dex', 'heat_guard_saver', 'temp_warn', 'temp_warn_temp', 'temp_warn_cause', 'temp_warn_rise', 'game_mode', 'game_mode_fps', 'game_mode_scale', 'game_mode_pkgs', 'charge_cool', 'charge_cool_level', 'chg_pause', 'chg_pause_temp', 'chg_pause_level', 'chg_pause_game', 'chg_pause_game_screen', 'chg_pause_game_pkgs', 'chg_pause_how']],
-    ['Battery drain (kernel)', ['soff_prof', 'soff_cpu', 'soff_gpu', 'soff_boost', 'wifi_keep', 'soff_radio', 'soff_radio_min', 'soff_radio_bt', 'soff_data', 'soff_data_min', 'soff_data_mobile', 'soff_data_nfc', 'soff_sensors', 'soff_sensors_min', 'nr_off', 'nr_off_soff', 'nr_off_min', 'nr_off_heat', 'drain_alert', 'drain_alert_notify', 'drain_alert_rate', 'drain_cause', 'drain_cause_min', 'wl_hunt', 'wl_hunt_min', 'alarm_hunt', 'alarm_hunt_rate', 'bat_hist', 'cpu_idle', 'ufs_pm', 'vm_tune', 'vm_writeback', 'vm_stat_interval', 'vm_dirty_bg', 'vm_dirty', 'io_tune', 'debug_off',
+      'walt_up_rate', 'walt_sched_boost_off', 'walt_task_util', 'input_boost_off', 'input_boost_mode', 'bg_cpuset', 'bg_uclamp', 'bg_daemons', 'bg_sys_uclamp', 'bg_sys_latency', 'bg_rel', 'blur_off', 'heat_guard', 'heat_guard_temp', 'heat_guard_cpu', 'heat_guard_rr', 'heat_guard_bg', 'heat_guard_dex', 'heat_guard_saver', 'temp_warn', 'temp_warn_temp', 'temp_warn_cause', 'temp_warn_rise', 'game_mode', 'game_mode_fps', 'game_mode_scale', 'game_mode_pkgs', 'charge_cool', 'charge_cool_level', 'charge_cool_temp', 'chg_pause', 'chg_pause_temp', 'chg_pause_level', 'chg_pause_game', 'chg_pause_game_screen', 'chg_pause_game_pkgs', 'chg_pause_how']],
+    ['Battery drain (kernel)', ['wifi_keep', 'soff_radio', 'soff_radio_min', 'soff_radio_bt', 'soff_data', 'soff_data_min', 'soff_data_mobile', 'soff_data_nfc', 'soff_sensors', 'soff_sensors_min', 'nr_off', 'nr_off_soff', 'nr_off_min', 'nr_off_heat', 'drain_alert', 'drain_alert_notify', 'drain_alert_rate', 'drain_cause', 'drain_cause_min', 'wl_hunt', 'wl_hunt_min', 'alarm_hunt', 'alarm_hunt_rate', 'bat_hist', 'cpu_idle', 'ufs_pm', 'vm_tune', 'vm_writeback', 'vm_stat_interval', 'vm_dirty_bg', 'vm_dirty', 'io_tune', 'debug_off',
       'debug_props', 'wakelock_block', 'wl_list']],
     ['Protected apps', ['protect_apps', 'protect_pkgs', 'app_bucket', 'bg_block', 'bg_block_pkgs', 'bg_block_exact', 'bg_data', 'bg_data_pkgs', 'hibernate', 'hibernate_min', 'hibernate_mode', 'app_hib', 'app_disable', 'app_disable_pkgs']],
     ['Battery drain (HyperOS / ROM)', ['app_freezer', 'doze_aggr', 'doze_custom', 'devcfg_lock', 'gms_doze', 'scan_off', 'loc_throttle', 'net_save',
@@ -1132,7 +1132,7 @@
       var mv = {
         cpu_cap: ['95', '88'], gpu_idle_timer: ['64', '20'],
         walt_hispeed_load: ['95', '99'], walt_up_rate: ['1000', '5000'],
-        bg_uclamp: ['30', '25'], soff_cpu: ['60', '30'],
+        bg_uclamp: ['30', '25'],
         soff_radio_min: ['15', '5'], soff_data_min: ['10', '5'],
         vm_writeback: ['3000', '6000'], vm_stat_interval: ['10', '60'],
         vm_dirty_bg: ['10', '20'], vm_dirty: ['30', '40']
@@ -1158,6 +1158,14 @@
       if (String(c.bg_cpuset) === '0') c.bg_cpuset = '1';
       if (String(c.x_sched) === '0') c.x_sched = '1';
       c.cfg_ver = '6';
+    }
+    // v2.5.9 (cfg_ver 7): Fewer background jobs on Strong, Aggressive Doze on Maximum, Adaptive refresh rate on;
+    // a value that still holds the old default moves to the new one
+    if (!(parseInt(c.cfg_ver, 10) >= 7)) {
+      if (String(c.x_job_limit) === '0') c.x_job_limit = '2';
+      if (String(c.doze_aggr) === '2') c.doze_aggr = '3';
+      if (String(c.rr_adapt) === '0') c.rr_adapt = '1';
+      c.cfg_ver = '7';
     }
     return c;
   }
@@ -1683,6 +1691,11 @@
     }
     return (+v).toFixed(+v >= 10 ? 1 : 2) + ' mAh';
   }
+  // package of a user app row (the first one of a shared uid); '' for anything Android itself runs
+  function tdPkg(r) {
+    var m = r.kind === 'app' ? /^([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)(?: \+\d+)?$/.exec(String(r.name)) : null, ap = (+r.uid) % 100000;
+    return m && ap >= 10000 && ap <= 19999 ? m[1] : '';
+  }
   function tdShow(k) {
     var f = td.filter, rows = td.rows.filter(function (r) {
       return f === 'all' || (f === 'app' && r.kind === 'app') || (f === 'system' && (r.kind === 'system' || r.kind === 'core')) || (f === 'hw' && r.kind === 'hw');
@@ -1695,7 +1708,8 @@
     h += rows.length ? rows.map(function (r, i) {
       return '<div class="tdr"><div class="t1"><span>' + (i + 1) + '. ' + esc(r.kind === 'hw' ? tdHw(r.name) : r.name) + '</span><span>' + esc(tdFmt(r.val)) + ', ' + esc(r.pct) + '%</span></div>' +
         '<div class="t2">' + esc(TD_KIND[r.kind] || r.kind) + (r.uid && r.uid !== '-' ? ', uid ' + esc(r.uid) : '') + '</div>' +
-        '<i style="width:' + Math.max(2, Math.round(+r.val / max * 100)) + '%"></i></div>';
+        '<i style="width:' + Math.max(2, Math.round(+r.val / max * 100)) + '%"></i>' +
+        (tdPkg(r) ? '<div class="wk-blk">' + blkHtml(tdPkg(r)) + '</div>' : '') + '</div>';
     }).join('') : '<div class="hint">Nothing in this group.' + (td.src === 'power' && f !== 'hw' && !td.rows.some(function (r) { return r.kind !== 'hw'; }) ? ' Android printed no per-app rows on this ROM; send the bug report (it includes the raw dump).' : '') + '</div>';
     h += '<div class="hint">' + esc(td.since || 'Since the last charge') + '. Percent is the share of the estimated total drain; hardware rows already include the apps\u2019 part of it. Numbers come from Android\u2019s own battery stats; apps in one shared uid show as the first package +N.</div>';
     return h;
@@ -1741,6 +1755,25 @@
   $('td-run').onclick = function () {
     if (!HAS_KSU) return;
     runTop();
+  };
+  // Android's own battery usage counters back to zero (dumpsys batterystats --reset); HyperCool's history is a
+  // separate log and stays, and the drain checks cope with a reset between two readings
+  $('bs-reset').onclick = function () {
+    if (!HAS_KSU) return;
+    modal('Reset the usage counters?', '<p>Android forgets its battery usage numbers so far, so Top battery use starts again from zero. Battery history stays.</p>' +
+      '<p>This cannot be undone.</p>', [
+      { label: 'Cancel' },
+      { label: 'Reset counters', primary: true, fn: function () {
+        var b = $('bs-reset');
+        b.disabled = true;
+        exec('dumpsys batterystats --reset </dev/null 2>&1').then(function (r) {
+          if (r.errno || /rror|xception|nknown|denied/.test(r.stdout || '')) throw new Error('reset failed');
+          snack('Usage counters reset. Top battery use starts from zero now');
+        }).catch(function () {
+          snack('Couldn\'t reset the usage counters. Check that the KernelSU manager works, then try again.');
+        }).then(function () { b.disabled = false; });
+      } }
+    ]);
   };
 
   /* wake sources (kernel wakeup statistics, read only; "Mark start" remembers the counters) */
@@ -2734,8 +2767,11 @@
   // Block in background button for one app (Recent activity, Apps holding wake locks)
   function blkHtml(p) {
     if (kpList('protect_pkgs').indexOf(p) >= 0) return '<span class="kx">In Protected apps, so it is not blocked</span>';
-    if (String(cfg.bg_block) === '1' && kpList('bg_block_pkgs').indexOf(p) >= 0) return '<span class="kx">Already blocked in the background</span>';
-    return '<button class="btn tonal kp-blk" data-pkg="' + esc(p) + '">Block in background</button>';
+    var h = String(cfg.bg_block) === '1' && kpList('bg_block_pkgs').indexOf(p) >= 0 ? '<span class="kx">Already blocked in the background</span>'
+      : '<button class="btn tonal kp-blk" data-pkg="' + esc(p) + '">Block in background</button>';
+    h += String(cfg.bg_data) === '1' && kpList('bg_data_pkgs').indexOf(p) >= 0 ? '<span class="kx">Already without mobile data in the background</span>'
+      : '<button class="btn tonal kp-dat" data-pkg="' + esc(p) + '">No mobile data in background</button>';
+    return h;
   }
   function kpRows(list) {
     kpLabelAll(list);
@@ -2767,12 +2803,33 @@
       } }
     ]);
   }
+  function kpDataOff(p) {
+    var l = kpLabel(p);
+    modal('No mobile data in the background?', '<p><b>' + esc(l || p) + '</b>' + (l ? ' (' + esc(p) + ')' : '') + '</p>' +
+      '<p>This app cannot use mobile data while it is in the background. It works as usual while you have it open and on Wi-Fi, but its notifications and sync may wait until you are on Wi-Fi.</p>' +
+      '<p>Press Save afterwards. You can take it off the list any time.</p>', [
+      { label: 'Cancel' },
+      { label: 'Add to the list', primary: true, fn: function () {
+        kpMaps();
+        var b = kpList('bg_data_pkgs');
+        if (b.indexOf(p) < 0) b.push(p);
+        cfg.bg_data_pkgs = b.join(',');
+        if ($('in-bg_data_pkgs')) $('in-bg_data_pkgs').value = cfg.bg_data_pkgs;
+        cfg.bg_data = '1';
+        if ($('in-bg_data')) $('in-bg_data').checked = true;
+        if (FK.bg_data) changed(FK.bg_data);
+        kpRender();
+        snack('Added to No mobile data in background. Press Save to apply.');
+      } }
+    ]);
+  }
   // capture: the row underneath must not open or close on this tap
   document.addEventListener('click', function (e) {
-    var b = e.target && e.target.closest ? e.target.closest('.kp-blk') : null;
+    var b = e.target && e.target.closest ? e.target.closest('.kp-blk, .kp-dat') : null;
     if (!b) return;
     e.stopPropagation(); e.preventDefault();
-    kpBlock(b.getAttribute('data-pkg'));
+    if (b.classList.contains('kp-dat')) kpDataOff(b.getAttribute('data-pkg'));
+    else kpBlock(b.getAttribute('data-pkg'));
   }, true);
   function kpBind(root) {
     root.querySelectorAll('.kp-log li:not(.kp-empty)').forEach(function (li) { li.onclick = function () { li.classList.toggle('open'); }; });
@@ -2791,7 +2848,7 @@
   /* keeper status: which background keepers run now (pid file + /proc), tap to open */
   var KS = [
     { p: 'soff_watch', n: 'soff_watch', st: 'soff_watch.state', k: 'screen-off', t: 'Screen-off keeper',
-      on: ['soff_prof', 'wifi_keep', 'x_compact', 'soff_radio', 'soff_data', 'nr_off', 'drain_alert', 'wl_hunt', 'alarm_hunt', 'hibernate', 'f2fs_gc', 'x_dexopt_auto'] },
+      on: ['wifi_keep', 'x_compact', 'soff_radio', 'soff_data', 'nr_off', 'drain_alert', 'wl_hunt', 'alarm_hunt', 'hibernate', 'f2fs_gc', 'x_dexopt_auto'] },
     { p: 'cpu_watch', n: 'cpu_watch', st: 'cpu_watch.state', k: 'cpu', t: 'CPU cap keeper', list: 1 },
     { p: 'rr_watch', n: 'rr_watch', st: 'rr_watch.state', k: 'refresh', t: 'Touch refresh rate keeper', on: ['rr_adapt', 'rr_app'], skAny: 1 },
     { p: 'heat_watch', n: 'heat_watch', st: 'heat_watch.state', k: 'heat', t: 'Heat guard', on: ['heat_guard'], sk: 'heat_guard' },
