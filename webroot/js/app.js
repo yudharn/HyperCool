@@ -3676,9 +3676,16 @@
   var ART_SH = 'sh /data/adb/modules/' + MODID + '/common/art.sh';
   var art = { timer: null, run: false, clean: false, phase: 'none', busy: false };
   var ART_WHY = { user: 'Stopped by you', battery: 'Stopped: battery at 15% or lower and not charging (or the level could not be read)',
-    storage: 'Stopped: less than 1 GB free storage (or it could not be read)', hot: 'Stopped: battery too warm or the temperature could not be read',
+    storage: 'Stopped: less than 1 GB free storage (or it could not be read)', notemp: 'Stopped: the battery temperature could not be read',
     timeout: 'Stopped after 3 hours', busy: 'Optimize apps is running, wait until it ends', unsupported: 'This ROM has no such job', killed: 'Interrupted' };
   var ART_IDLE = 'Starts the job Android runs by itself while idle and charging. Clean old files removes compiled files Android no longer needs.';
+  // "hotstart:47.5" = refused to start at 47.5 C, "hot:48.2" = stopped at 48.2 C
+  function artWhy(code) {
+    var m = /^(hotstart|hot):(.+)$/.exec(code || '');
+    if (m) return m[1] === 'hot' ? 'Stopped: battery reached ' + m[2] + '\u00B0C (limit 48\u00B0C)' :
+      'Not started: battery is ' + m[2] + '\u00B0C, it must be below 47\u00B0C';
+    return ART_WHY[code] || 'Stopped';
+  }
   function artLock() {
     var dxr = dx.phase === 'running', ar = art.phase === 'running';
     $('dx-start').disabled = ar;
@@ -3700,7 +3707,7 @@
       'Running since ' + fmtTime(parseInt(s.start, 10) || 0) + '. HyperCool stops it at 48\u00B0C, at 15% battery without a charger, under 1 GB free storage or after 3 hours.';
     else if (phase === 'done') hint = 'Finished ' + fmtTime(parseInt(s.end, 10) || 0) + '.';
     else if (phase === 'failed') hint = s.reason ? 'Failed: ' + s.reason : 'Failed';
-    else if (phase === 'stopped') hint = ART_WHY[why] || 'Stopped';
+    else if (phase === 'stopped') hint = artWhy(why);
     else hint = ART_IDLE;
     $('art-hint').textContent = hint;
     artLock();
@@ -3709,8 +3716,9 @@
     if (!HAS_KSU) return Promise.resolve();
     return exec(ART_SH + ' poll 2>/dev/null').then(function (r) {
       if (r.errno) return;
-      var s = parseKV(r.stdout);
+      var s = parseKV(r.stdout), was = art.phase;
       artRender(s);
+      if (was === 'running' && art.phase !== 'running') loadKeepers(true);
       if (art.phase === 'running') { if (!art.timer) art.timer = setInterval(function () { if (!document.hidden) artPoll(); }, 3000); }
       else if (art.timer) { clearInterval(art.timer); art.timer = null; }
     });
@@ -3738,6 +3746,7 @@
         art.busy = true; artLock();
         exec('(nohup ' + ART_SH + ' run >/dev/null 2>&1 &); true').then(function () {
           art.busy = false;
+          art.phase = 'running';
           snack('Optimizer started');
           setTimeout(artPoll, 1500);
         });
@@ -3757,6 +3766,7 @@
         art.busy = true; artLock();
         $('art-hint').textContent = 'Cleaning\u2026';
         execBg('artclean', ART_SH + ' clean 2>&1').then(function (r) {
+          loadKeepers(true);
           art.busy = false;
           var o = String(r.stdout || ''), rc = (o.match(/(?:^|\n)rc=(\d+)/) || [])[1], msg, bad = false;
           var b = o.match(/Freed\s+(\d+)\s+bytes/);

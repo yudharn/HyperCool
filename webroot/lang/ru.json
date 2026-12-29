@@ -1,6 +1,11 @@
 {
  "_note": "Русский (Russian) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "Bluetooth-браслеты больше не разряжают батарею",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "Адаптивная частота обновления теперь слушает только встроенный сенсорный экран и кнопки. Браслет, пульт или геймпад после отключения могли держать процессор занятым.",
+    "Android's own optimizer fixes": "Исправления встроенного оптимизатора Android",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "Запускается ниже 47°C и останавливается после двух замеров 48°C, показывает настоящую температуру батареи, а очистка старых файлов снова записывается в недавние действия.",
+    "Stopped: the battery temperature could not be read": "Остановлено: не удалось прочитать температуру батареи",
   "Heat and battery control": "Контроль нагрева и батареи",
   "Preview": "Просмотр",
   "Search features": "Поиск функций",
@@ -1153,6 +1158,8 @@
   "Speed-profile (light)": "Speed-profile (лёгкий)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "Остановлено: батарея достигла {0}°C (предел 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "Не запущено: батарея {0}°C, нужно ниже 47°C",
   "Applied without a restart except: {0}. Those still need a restart.": "Применено без перезагрузки, кроме: {0}. Для них всё ещё нужна перезагрузка.",
   "Apply failed: {0}. Your saved settings are kept.": "Ошибка применения: {0}. Сохранённые настройки сохранены.",
   "Apply failed (error {0}). Your saved settings are kept.": "Ошибка применения (код {0}). Сохранённые настройки сохранены.",

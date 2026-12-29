@@ -154,7 +154,18 @@ stop() {
 trap stop TERM INT HUP
 
 # input devices with a touchscreen or keys (power / volume); getevent watches only those
+# Only built-in devices: a Bluetooth / USB / virtual HID device (watch, band, remote, pad) also has
+# keys, and getevent spins at full CPU on it once it disconnects or sleeps.
+# bustype: 0003 USB, 0005 Bluetooth, 0006 virtual
+builtin_input() {
+  _bt=$(cat "${HC_SYS:-/sys}/class/input/${1##*/}/device/id/bustype" 2>/dev/null)
+  case "$_bt" in 0003|0005|0006) return 1 ;; esac
+  return 0
+}
 DEVS=$(getevent -pl 2>/dev/null | awk '/^add device/ { d = $NF } /BTN_TOUCH|ABS_MT_POSITION_X|KEY_POWER|KEY_VOLUMEDOWN/ { if (d != "" && !(d in s)) { s[d] = 1; print d } }')
+_in=""
+for _d in $DEVS; do builtin_input "$_d" && _in="$_in $_d"; done
+DEVS=${_in# }
 [ -n "$DEVS" ] || { echo "no touch / key input device" > "$HC_DATA/rr_watch.state"; rm -f "$PIDF"; klog refresh "Not started" "no touch or key input device found (getevent)"; exit 1; }
 
 rm -f "$F1" "$F2"

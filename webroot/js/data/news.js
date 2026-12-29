@@ -103,6 +103,10 @@ var HC = window.HC || (window.HC = {});
       ['Android\'s own optimizer', 'Optimize apps has two new buttons: Run now starts the dexopt job Android runs by itself while idle and charging, and Clean old files removes compiled files Android no longer needs. They show only when the ROM supports them.'],
       ['Automatic dex2oat for new and updated apps', 'Off by default. After you turn it on, apps installed or updated from then on are compiled while the screen is off, one at a time, without force. It uses the same start limits as Auto optimize apps, and failed apps are not retried.'],
       ['Recent activity for automatic runs', 'The result of the new/updated apps optimization now shows in Recent activity, separate from the weekly App optimization (auto). Android\'s own optimizer (Optimize apps, Run now) also logs its result there when it finishes, fails or is stopped.']
+    ],
+    '2.6.2': [
+      ['No more battery drain from Bluetooth bands', 'Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.'],
+      ['Android\'s own optimizer fixes', 'Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.']
     ]
   };
 })();

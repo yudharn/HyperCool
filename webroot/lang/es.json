@@ -1,6 +1,11 @@
 {
  "_note": "Español (Spanish) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "Se acabó el gasto de batería por pulseras Bluetooth",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "La frecuencia de refresco adaptativa ahora solo escucha la pantalla táctil y los botones integrados. Una pulsera, un mando a distancia o un gamepad podían dejar la CPU ocupada tras desconectarse.",
+    "Android's own optimizer fixes": "Correcciones del optimizador propio de Android",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "Empieza por debajo de 47°C y se detiene tras dos lecturas de 48°C, muestra la temperatura real de la batería y la limpieza de archivos antiguos vuelve a anotarse en la actividad reciente.",
+    "Stopped: the battery temperature could not be read": "Detenido: no se pudo leer la temperatura de la batería",
   "Heat and battery control": "Control de calor y batería",
   "Preview": "Vista previa",
   "Search features": "Buscar funciones",
@@ -1153,6 +1158,8 @@
   "Speed-profile (light)": "Speed-profile (ligero)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "Detenido: la batería llegó a {0}°C (límite 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "No iniciado: la batería está a {0}°C, debe estar por debajo de 47°C",
   "Applied without a restart except: {0}. Those still need a restart.": "Aplicado sin reinicio, excepto: {0}. Esos siguen necesitando un reinicio.",
   "Apply failed: {0}. Your saved settings are kept.": "Error al aplicar: {0}. Tus ajustes guardados se conservan.",
   "Apply failed (error {0}). Your saved settings are kept.": "Error al aplicar (error {0}). Tus ajustes guardados se conservan.",

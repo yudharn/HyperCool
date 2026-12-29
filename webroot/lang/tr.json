@@ -1,6 +1,11 @@
 {
  "_note": "Türkçe (Turkish) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "Bluetooth bileklikler artık pili tüketmiyor",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "Uyarlanabilir yenileme hızı artık yalnızca dahili dokunmatik ekranı ve tuşları dinliyor. Akıllı bileklik, kumanda veya oyun kolu bağlantısı kesildikten sonra işlemciyi meşgul tutabiliyordu.",
+    "Android's own optimizer fixes": "Android’in kendi iyileştiricisi için düzeltmeler",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "47°C altında başlar ve 48°C iki kez okununca durur, gerçek pil sıcaklığını gösterir ve eski dosyaları temizleme yeniden son etkinliklere yazılır.",
+    "Stopped: the battery temperature could not be read": "Durduruldu: pil sıcaklığı okunamadı",
   "Heat and battery control": "Isı ve pil kontrolü",
   "Preview": "Önizleme",
   "Search features": "Özellik ara",
@@ -1164,6 +1169,8 @@
   "Speed-profile (light)": "Speed-profile (hafif)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "Durduruldu: pil {0}°C'ye ulaştı (sınır 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "Başlatılmadı: pil {0}°C, 47°C'nin altında olmalı",
   "Hibernate {0} app?": "{0} uygulama uyutulsun mu?",
   "Hibernate {0} apps?": "{0} uygulama uyutulsun mu?",
   "Left alone: {0}.": "Atlananlar: {0}.",

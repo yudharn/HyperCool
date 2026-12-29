@@ -18,8 +18,9 @@ B=${HC_BAT:-/sys/class/power_supply/battery}
 POWER=${HC_POWER:-/sys/power}
 DATA_MNT=${HC_DATA_MNT:-/data}
 WL=hypercool_art
-# same limits as the Optimize apps run (common/dexopt.sh): start under 45.0 C, stop at 48.0 C (tenths of a degree)
-T_START=450
+# tenths of a degree. The job cannot be paused, so: start only under 47.0 C (where dexopt.sh resumes),
+# stop at 48.0 C after two readings in a row
+T_START=470
 T_STOP=480
 BAT_MIN=15
 FREE_MIN_KB=1048576
@@ -40,7 +41,9 @@ why_txt() { # state reason -> human text
   case "$1" in
     battery) echo "battery low or not charging" ;;
     storage) echo "less than 1 GB free storage" ;;
-    hot) echo "battery too warm" ;;
+    notemp) echo "the battery temperature could not be read" ;;
+    hotstart:*) echo "battery is ${1#hotstart:} C, it must be below $((T_START / 10)) C to start" ;;
+    hot:*) echo "battery reached ${1#hot:} C (limit $((T_STOP / 10)) C)" ;;
     timeout) echo "3-hour limit reached" ;;
     user) echo "stopped by you" ;;
     killed) echo "interrupted" ;;
@@ -131,6 +134,14 @@ case "$1" in
     else
       _o=$(pm art cleanup </dev/null 2>&1); _rc=$?
     fi
+    if [ "$_rc" -eq 0 ]; then
+      _f=$(printf '%s\n' "$_o" | sed -n 's/.*Freed \([0-9][0-9]*\) bytes.*/\1/p' | head -n 1)
+      if num "$_f"; then
+        alog "Clean old files" "Freed $(awk -v b="$_f" 'BEGIN { if (b >= 1048576) printf "%.1f MB", b / 1048576; else printf "%d KB", b / 1024 }')"
+      else alog "Clean old files" "Done"; fi
+    else
+      alog "Clean old files failed" "code $_rc: $(printf '%s\n' "$_o" | grep -v '^[[:space:]]*$' | head -n 1 | tr -d '\r|' | cut -c1-120)"
+    fi
     printf '%s\n' "$_o" | head -n 3
     echo "rc=$_rc"
     exit 0 ;;
@@ -163,7 +174,7 @@ if [ "$MODE" = none ]; then PHASE=stopped; wstate "$(date +%s)" unsupported; exi
 if dx_alive; then PHASE=stopped; wstate "$(date +%s)" busy; exit 0; fi
 
 # 0 = fine, 1 = not safe: a value that cannot be read is not "safe"
-check() { # $1 = temperature limit
+check() { # $1 = temperature limit, $2 = reason name for "too warm"
   _c=$(cat $B/capacity 2>/dev/null); _s=$(cat $B/status 2>/dev/null)
   num "$_c" || { REASON=battery; return 1; }
   if [ "$_c" -le "$BAT_MIN" ]; then
@@ -172,12 +183,13 @@ check() { # $1 = temperature limit
   _a=$(df -k "$DATA_MNT" 2>/dev/null | tail -n 1 | awk '{print $(NF-2)}')
   num "$_a" && [ "$_a" -ge "$FREE_MIN_KB" ] || { REASON=storage; return 1; }
   _t=$(cat $B/temp 2>/dev/null)
-  num "${_t#-}" && [ "$_t" -lt "$1" ] || { REASON=hot; return 1; }
+  num "${_t#-}" || { REASON=notemp; return 1; }
+  if [ "$_t" -ge "$1" ]; then REASON="$2:$((_t / 10)).$((_t % 10))"; return 1; fi
   return 0
 }
 
 REASON=""
-if ! check "$T_START"; then
+if ! check "$T_START" hotstart; then
   PHASE=stopped; wstate "$(date +%s)" "$REASON"
   alog "Android optimizer stopped" "$(why_txt "$REASON") (elapsed 0 s)"
   exit 0
@@ -216,11 +228,16 @@ trap 'exit 1' INT TERM
 ) &
 CP=$!
 
-STOPPED=0
+STOPPED=0; HOT=0
 while kill -0 "$CP" 2>/dev/null; do
   sleep "$POLL"
   if [ -e "$D/stop" ]; then STOPPED=1; break; fi
-  if ! check "$T_STOP"; then : > "$D/stop"; echo "$REASON" > "$D/reason"; STOPPED=1; break; fi
+  if check "$T_STOP" hot; then HOT=0
+  else
+    # too warm or unreadable temperature: confirm with a second reading; anything else stops at once
+    case "$REASON" in hot:*|notemp) HOT=$((HOT + 1)) ;; *) HOT=2 ;; esac
+    if [ "$HOT" -ge 2 ]; then : > "$D/stop"; echo "$REASON" > "$D/reason"; STOPPED=1; break; fi
+  fi
   if [ $(( $(date +%s) - START )) -ge "$MAX_SEC" ]; then : > "$D/stop"; echo timeout > "$D/reason"; STOPPED=1; break; fi
 done
 

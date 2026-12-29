@@ -1,6 +1,11 @@
 {
  "_note": "العربية (Arabic) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "لا مزيد من استنزاف البطارية بسبب أساور البلوتوث",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "معدل التحديث التكيفي يستمع الآن إلى شاشة اللمس والأزرار المدمجة فقط. كان السوار الذكي أو جهاز التحكم أو يد الألعاب قد يبقي المعالج مشغولاً بعد انقطاع الاتصال.",
+    "Android's own optimizer fixes": "إصلاحات مُحسِّن Android المدمج",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "يبدأ تحت 47°C ويتوقف بعد قراءتين عند 48°C، ويعرض حرارة البطارية الحقيقية، ويُسجَّل تنظيف الملفات القديمة في النشاط الأخير من جديد.",
+    "Stopped: the battery temperature could not be read": "توقف: تعذّرت قراءة حرارة البطارية",
   "Heat and battery control": "التحكم في الحرارة والبطارية",
   "Preview": "معاينة",
   "Search features": "البحث عن ميزة",
@@ -1153,6 +1158,8 @@
   "Speed-profile (light)": "Speed-profile (خفيف)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "توقف: بلغت البطارية {0}°C (الحد 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "لم يبدأ: البطارية {0}°C ويجب أن تكون أقل من 47°C",
   "Applied without a restart except: {0}. Those still need a restart.": "طُبّق دون إعادة تشغيل باستثناء: {0}. ما زالت تحتاج إلى إعادة تشغيل.",
   "Apply failed: {0}. Your saved settings are kept.": "فشل التطبيق: {0}. تم الاحتفاظ بإعداداتك المحفوظة.",
   "Apply failed (error {0}). Your saved settings are kept.": "فشل التطبيق (الخطأ {0}). تم الاحتفاظ بإعداداتك المحفوظة.",

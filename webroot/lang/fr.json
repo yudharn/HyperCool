@@ -1,6 +1,11 @@
 {
  "_note": "Français (French) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "Fini la batterie vidée par les bracelets Bluetooth",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "La fréquence d’affichage adaptative n’écoute désormais que l’écran tactile et les boutons intégrés. Un bracelet, une télécommande ou une manette pouvaient garder le processeur occupé après leur déconnexion.",
+    "Android's own optimizer fixes": "Corrections de l’optimiseur d’Android",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "Il démarre sous 47°C et s’arrête après deux relevés à 48°C, affiche la vraie température de la batterie, et le nettoyage des anciens fichiers est de nouveau noté dans l’activité récente.",
+    "Stopped: the battery temperature could not be read": "Arrêté : la température de la batterie est illisible",
   "Heat and battery control": "Contrôle de la chaleur et de la batterie",
   "Preview": "Aperçu",
   "Search features": "Rechercher une fonction",
@@ -1153,6 +1158,8 @@
   "Speed-profile (light)": "Speed-profile (léger)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "Arrêté : la batterie a atteint {0}°C (limite 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "Non lancé : la batterie est à {0}°C, elle doit être sous 47°C",
   "Applied without a restart except: {0}. Those still need a restart.": "Appliqué sans redémarrage, sauf : {0}. Ceux-ci nécessitent toujours un redémarrage.",
   "Apply failed: {0}. Your saved settings are kept.": "Échec de l'application : {0}. Vos réglages enregistrés sont conservés.",
   "Apply failed (error {0}). Your saved settings are kept.": "Échec de l'application (erreur {0}). Vos réglages enregistrés sont conservés.",

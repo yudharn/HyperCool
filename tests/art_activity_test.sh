@@ -141,7 +141,7 @@ test_stopped_guard() {
   reset_env
   printf '500\n' > "$D/battery/temp"
   sh "$SH_ART" run >/dev/null 2>&1
-  check "hot reason text" 'grep -q "Android optimizer stopped|battery too warm" "$D/keeper.log"'
+  check "hot reason text" 'grep -q "Android optimizer stopped|battery is 50.0 C, it must be below 47 C" "$D/keeper.log"'
   # low storage
   reset_env
   : > "$D/lowstorage"

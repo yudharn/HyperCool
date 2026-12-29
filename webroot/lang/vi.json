@@ -1,6 +1,11 @@
 {
  "_note": "Tiếng Việt (Vietnamese) for the HyperCool WebUI. Keys are the English texts.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "Hết hao pin do vòng đeo Bluetooth",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "Tần số quét thích ứng giờ chỉ lắng nghe màn hình cảm ứng và nút bấm có sẵn. Vòng đeo, điều khiển từ xa hoặc tay cầm có thể khiến CPU bận liên tục sau khi ngắt kết nối.",
+    "Android's own optimizer fixes": "Sửa lỗi trình tối ưu sẵn có của Android",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "Chỉ bắt đầu khi dưới 47°C và dừng sau hai lần đo 48°C, hiển thị nhiệt độ pin thật, và việc dọn tệp cũ lại được ghi vào hoạt động gần đây.",
+    "Stopped: the battery temperature could not be read": "Đã dừng: không đọc được nhiệt độ pin",
   "Heat and battery control": "Kiểm soát nhiệt và pin",
   "Preview": "Xem trước",
   "Search features": "Tìm tính năng",
@@ -1153,6 +1158,8 @@
   "Speed-profile (light)": "Speed-profile (nhẹ)"
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "Đã dừng: pin đạt {0}°C (giới hạn 48°C)",
+    "Not started: battery is {0}°C, it must be below 47°C": "Chưa chạy: pin đang {0}°C, phải dưới 47°C",
   "Applied without a restart except: {0}. Those still need a restart.": "Đã áp dụng mà không khởi động lại, ngoại trừ: {0}. Những mục đó vẫn cần khởi động lại.",
   "Apply failed: {0}. Your saved settings are kept.": "Áp dụng thất bại: {0}. Cài đặt đã lưu của bạn vẫn được giữ.",
   "Apply failed (error {0}). Your saved settings are kept.": "Áp dụng thất bại (lỗi {0}). Cài đặt đã lưu của bạn vẫn được giữ.",

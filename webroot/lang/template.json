@@ -1,6 +1,11 @@
 {
  "_note": "Template for a new language: copy to <code>.json, fill the values, add the language to languages.json. An empty value keeps the English text.",
  "strings": {
+    "No more battery drain from Bluetooth bands": "",
+    "Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A smart band, remote or gamepad could keep the CPU busy after it disconnected.": "",
+    "Android's own optimizer fixes": "",
+    "Starts under 47°C and stops after two readings at 48°C, shows the real battery temperature, and Clean old files is logged in Recent activity again.": "",
+    "Stopped: the battery temperature could not be read": "",
   "HyperCool": "",
   "Heat and battery control": "",
   "Preview": "",
@@ -1203,6 +1208,8 @@
   "Speed-profile (light)": ""
  },
  "patterns": {
+    "Stopped: battery reached {0}°C (limit 48°C)": "",
+    "Not started: battery is {0}°C, it must be below 47°C": "",
   "{0} ({1}–{2}, 0 = keep stock, default {3})": "",
   "{0} ({1}–{2}, 0 = always, default {3})": "",
   "{0} ({1}–{2}, default {3})": "",

@@ -1,6 +1,11 @@
 # Changelog
 
-> Current build: **v2.6.1 (261)**.
+> Current build: **v2.6.2 (262)**.
+
+## v2.6.2 (262)
+
+- Fixed: Adaptive refresh rate now listens only to the built-in touchscreen and buttons. A Bluetooth, USB or virtual HID device (smart band, remote, gamepad) could keep the CPU spinning after it disconnected or slept.
+- Fixed: Android's own optimizer (Optimize apps) now starts only under 47 °C and stops after two readings at 48 °C, shows the real battery temperature in its status, and refuses to start when the temperature cannot be read. Clean old files is logged in Recent activity again, with the freed size or failure.
 
 ## v2.6.1 (261)
 
